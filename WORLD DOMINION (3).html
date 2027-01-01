@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>WORLD DOMINION 5.0</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#06101d;color:#eaf0f8;font-family:Tahoma,Arial}
+body{display:flex;flex-direction:column;height:100dvh}
+header{height:58px;flex:none;background:linear-gradient(#1b314e,#10203a);border-bottom:1px solid #8a7238;display:flex;align-items:center;justify-content:space-between;padding:6px 12px;gap:8px}
+.logo{font-size:17px;color:#f0cf76;font-weight:bold;white-space:nowrap}
+#topStats{display:flex;gap:12px;font-size:12px;white-space:nowrap;overflow:hidden}
+#topStats b{color:#ffe09a}
+button{font-family:inherit;background:linear-gradient(#2c4a6b,#1f3751);color:#fff;border:1px solid #58728f;border-radius:9px;padding:8px 11px;cursor:pointer;font-size:12px}
+button:hover{filter:brightness(1.2)}
+button:disabled{opacity:.4;cursor:default}
+.primary{background:linear-gradient(#b48c38,#7d5e1f);border-color:#f0cc73}
+.danger{background:linear-gradient(#b44838,#7a261b);border-color:#f08a73}
+.layout{flex:1;min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 300px;position:relative}
+.panel{background:#0e1b2d;padding:11px;overflow-y:auto}
+.left{border-left:1px solid #2c415c}
+.right{border-right:1px solid #2c415c}
+h3{font-size:14px;color:#e9c46a;margin:4px 0 10px}
+h4{font-size:12px;margin:2px 0 8px;color:#f0d28b}
+.card{background:linear-gradient(#1b2f49,#16263d);border:1px solid #334b68;border-radius:11px;padding:10px;margin-bottom:9px}
+.stat{display:flex;justify-content:space-between;padding:6px 3px;border-bottom:1px solid #243750;font-size:12px}
+.stat b{color:#f0d28b}
+.muted{font-size:11px;color:#9dafc5;line-height:1.9}
+.good{color:#7fdc8f}.bad{color:#ff8d7a}
+#mapWrap{position:relative;overflow:hidden;background:#12446c;min-width:0;min-height:0}
+canvas#map{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+.mapControls{position:absolute;bottom:12px;left:12px;display:flex;flex-direction:column;gap:5px}
+.mapControls button{font-size:17px;width:40px;height:38px;padding:0;background:#10233ae0}
+#endTurn{position:absolute;bottom:12px;right:12px;font-size:14px;padding:11px 18px;box-shadow:0 5px 18px #0008}
+#stopBuild{display:none;position:absolute;bottom:64px;right:12px}
+#toast{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#10233af2;border:1px solid #d2ad5c;padding:9px 13px;border-radius:9px;display:none;font-size:12px;width:max-content;max-width:90%;line-height:1.8;pointer-events:none}
+#target{display:none;position:absolute;right:12px;bottom:66px;width:min(290px,calc(100% - 70px));background:#0f1f34f5;border:1px solid #d2ad5c;border-radius:12px;padding:11px;font-size:12px;line-height:1.9;box-shadow:0 8px 26px #0009}
+.tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;margin-bottom:10px}
+.tabs button.active{background:#5c4a22;border-color:#e0b955}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}
+.buildBtn{font-size:11px;line-height:1.7;padding:6px}
+.buildBtn canvas{width:66px;height:66px;display:block;margin:auto}
+.buildBtn.sel{border-color:#ffe08b;box-shadow:0 0 0 2px #ffe08b inset}
+.bar{height:8px;background:#0a1626;border-radius:5px;overflow:hidden;margin:2px 0 7px}
+.bar i{display:block;height:100%;border-radius:5px}
+#chart{width:100%;height:130px;display:block}
+#log{font-size:11px;line-height:1.9;max-height:170px;overflow:auto}
+#log div{border-bottom:1px solid #22344c;padding:2px 0}
+#modal{display:none;position:fixed;inset:0;background:#000b;z-index:20;align-items:center;justify-content:center;padding:12px}
+.modalBox{background:#14263c;border:1px solid #a68a48;border-radius:14px;padding:16px;width:min(420px,100%);max-height:88dvh;overflow:auto;font-size:13px;line-height:1.9}
+.modalBox input[type=text]{width:100%;padding:10px;background:#081725;border:1px solid #52677f;color:#fff;border-radius:7px;font-family:inherit}
+input[type=range]{width:100%;accent-color:#d8b45e}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.actions button{flex:1;min-height:40px}
+#mobileNav{display:none}
+@media(max-width:800px){
+ header{height:52px;padding:5px 8px}
+ .logo{display:none}
+ #topStats{gap:8px;font-size:11px}
+ header button{font-size:10px;padding:6px}
+ .layout{display:block}
+ #mapWrap{position:absolute;inset:0}
+ .panel{display:none;position:absolute;z-index:5;left:7px;right:7px;bottom:7px;max-height:55%;border:1px solid #536a82;border-radius:14px;background:#0e1b2df5;box-shadow:0 8px 28px #0009}
+ .panel.open{display:block}
+ #mobileNav{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:2px;padding:5px 3px calc(5px + env(safe-area-inset-bottom));background:#0e1b2d;border-top:1px solid #8a7238}
+ #mobileNav button{background:transparent;border-color:transparent;font-size:10px;padding:4px 0}
+ #mobileNav span{display:block;font-size:19px}
+ #mobileNav button.active{background:#2b4057;border-color:#d3a94f;color:#ffe3a0}
+ .tabs{display:none}
+}
+header{background:linear-gradient(#5a3a22,#3a2414);border-color:#c9a24b}
+.panel,#mobileNav{background:#2a1e14}
+.card{background:linear-gradient(#46321f,#382718);border-color:#7a5c36}
+button{background:linear-gradient(#6b4a2c,#4d331d);border-color:#a8854e}
+.primary{background:linear-gradient(#b48c38,#7d5e1f);border-color:#f0cc73}
+.danger{background:linear-gradient(#b44838,#7a261b);border-color:#f08a73}
+body{background:#1c130c}
+.stat{border-color:#4a3622}.muted{color:#cdbb9c}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">WORLD DOMINION <small>5.0</small></div>
+ <div id="topStats"></div>
+ <div style="display:flex;gap:5px">
+  <button onclick="saveGame()">ذخیره</button>
+  <button onclick="loadGame()">بارگذاری</button>
+  <button onclick="newGame()">جدید</button>
+ </div>
+</header>
+<div class="layout">
+ <aside class="panel left" id="leftPanel">
+  <h3>🏛️ <span id="countryName">کشور من</span></h3>
+  <div id="stats"></div>
+  <div class="card" id="peopleBox" style="margin-top:10px"></div>
+  <div class="card" id="placesBox"></div>
+  <div class="card" style="margin-top:10px"><h4>📜 اخبار جهان</h4><div id="log"></div></div>
+ </aside>
+ <main id="mapWrap">
+  <canvas id="map"></canvas>
+  <div class="mapControls">
+   <button onclick="zoomCenter(1.4)">+</button>
+   <button onclick="zoomCenter(.71)">−</button>
+   <button onclick="focusCountry(playerId)">⌖</button>
+   <button onclick="worldView()">🌍</button>
+  </div>
+  <button id="endTurn" class="primary" onclick="nextTurn()">پایان دوره ▶</button>
+  <button id="stopBuild" class="danger" onclick="chooseBuild(selectedBuild)">✖ پایان ساخت</button>
+  <div id="target"></div>
+  <div id="toast"></div>
+ </main>
+ <aside class="panel right" id="rightPanel">
+  <div class="tabs">
+   <button data-sec="build" onclick="showSection('build')">🏗️ ساخت</button>
+   <button data-sec="army" onclick="showSection('army')">⚔️ ارتش</button>
+   <button data-sec="intel" onclick="showSection('intel')">📊 آنالیز</button>
+   <button data-sec="diplo" onclick="showSection('diplo')">🤝 روابط</button>
+  </div>
+  <section id="sec-build">
+   <h3>🏗️ ساخت‌وساز</h3>
+   <div class="card muted" id="placeStatus"></div>
+   <div class="grid" id="buildMenu"></div>
+  </section>
+  <section id="sec-army" hidden>
+   <h3>⚔️ ستاد ارتش</h3>
+   <div id="armyBox"></div>
+  </section>
+  <section id="sec-diplo" hidden>
+   <h3>🤝 دیپلماسی و تجارت</h3>
+   <div id="diploBox"></div>
+  </section>
+  <section id="sec-intel" hidden>
+   <h3>📊 اتاق آنالیز</h3>
+   <div class="card"><h4>🧠 مشاور</h4><div id="advice" class="muted"></div></div>
+   <div class="card"><h4>🏆 رتبه‌بندی قدرت</h4><div id="rank"></div></div>
+   <div class="card"><h4>📈 روند کشور من</h4><canvas id="chart"></canvas><div class="muted"><span style="color:#ffd166">● خزانه</span> &nbsp;<span style="color:#ff7b6b">● قدرت ارتش</span> &nbsp;<span style="color:#6ee7a0">● قلمرو</span><br>هر خط با مقیاس خودش رسم شده است.</div></div>
+   <div class="card"><h4>🎯 اهداف ممکن</h4><div id="targets"></div></div>
+  </section>
+ </aside>
+</div>
+<nav id="mobileNav">
+ <button data-tab="map" class="active" onclick="mobileTab('map')"><span>🗺️</span>نقشه</button>
+ <button data-tab="country" onclick="mobileTab('country')"><span>🏛️</span>کشور</button>
+ <button data-tab="build" onclick="mobileTab('build')"><span>🏗️</span>ساخت</button>
+ <button data-tab="army" onclick="mobileTab('army')"><span>⚔️</span>ارتش</button>
+ <button data-tab="intel" onclick="mobileTab('intel')"><span>📊</span>آنالیز</button>
+ <button data-tab="diplo" onclick="mobileTab('diplo')"><span>🤝</span>روابط</button>
+</nav>
+<div id="modal"><div class="modalBox"><h3 id="modalTitle"></h3><div id="modalContent"></div><div class="actions" id="modalActions"></div></div></div>
+<script>
+"use strict";
+const CELL=12,W=4800,H=3240,COLS=W/CELL,ROWS=H/CELL,N=COLS*ROWS;
+const NAMES=["کشور من","نورث‌لند","ولکاریا","اوریون","ماروین","آتلانتیس","کالادور","وسترا","ایستون","دراوین","لوترا","میران","سولاریا","آرمانیا","تاروس","نوا","کاسپیا","الدار","آریون","دلمار","رودان","فریا","کارمین","زافرا","هلیوس","آوان","رونیا","آرکوس","وستال","سیلور","دوران","میسترا","لاریس","نوران","تیتان","الورا","کالیس","نارون","آزورا","دریس","رومینا","تراوا","سوران","ایمار","آستر","وارنا","لوریس","گالیا","سارون","مهران"];
+const CONTINENTS=[{x:773,y:700,rx:630,ry:475,n:10},{x:2293,y:650,rx:695,ry:475,n:10},{x:3893,y:865,rx:670,ry:595,n:12},{x:1413,y:2270,rx:695,ry:565,n:9},{x:3267,y:2400,rx:775,ry:540,n:9}];
+const $=id=>document.getElementById(id);
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const fmt=n=>Math.floor(n).toLocaleString("fa-IR");
+function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let worldSeed=1;
+function hash(x,y){let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(worldSeed,2246822519);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296}
+function noise(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ const a=hash(xi,yi),b=hash(xi+1,yi),c=hash(xi,yi+1),d=hash(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+function fbm(x,y,o){let s=0,a=.5,f=1;for(let i=0;i<o;i++){s+=a*noise(x*f,y*f);a*=.5;f*=2.03}return s}
+/* >0 خشکی ، <0 دریا */
+function landValue(x,y){
+ const wx=x+(fbm(x/230,y/230,4)-.47)*330,wy=y+(fbm(x/230+19,y/230+7,4)-.47)*330;
+ let best=-9;
+ for(const c of CONTINENTS){const v=1-Math.hypot((wx-c.x)/c.rx,(wy-c.y)/c.ry);if(v>best)best=v}
+ return best;
+}
+
+const landAt=new Uint8Array(N),countryAt=new Int16Array(N),heightAt=new Float32Array(N);
+let terrain,political;
+const TS=2; /* هر پیکسل زمین = ۲ واحد جهان */
+const HD=1.5; /* وضوح بیشتر برای جزئیات زمین */
+function buildTerrain(){
+ const tw=W/TS,th=H/TS,el=new Float32Array(tw*th),lv=new Float32Array(tw*th);
+ /* ارزش خشکی را روی شبکه درشت‌تر حساب و درون‌یابی می‌کنیم */
+ const G=4,gw=tw/G+2,gh=th/G+2,coarse=new Float32Array(gw*gh);
+ for(let y=0;y<gh;y++)for(let x=0;x<gw;x++)coarse[y*gw+x]=landValue(x*G*TS,y*G*TS);
+ for(let y=0;y<th;y++)for(let x=0;x<tw;x++){
+  const gx=x/G|0,gy=y/G|0,fx=x/G-gx,fy=y/G-gy,i=gy*gw+gx;
+  const v=(coarse[i]*(1-fx)+coarse[i+1]*fx)*(1-fy)+(coarse[i+gw]*(1-fx)+coarse[i+gw+1]*fx)*fy;
+  const wxu=x*TS,wyu=y*TS,p=y*tw+x;lv[p]=v;
+  if(v>0){const ridge=1-Math.abs(fbm(wxu/300+5,wyu/300+3,4)*2-.94);
+   el[p]=Math.min(1,v*2.2)*(fbm(wxu/90,wyu/90,4)*.45+Math.pow(clamp(ridge,0,1),6)*.75)}
+ }
+ terrain=document.createElement("canvas");terrain.width=tw;terrain.height=th;
+ const c=terrain.getContext("2d"),img=c.createImageData(tw,th),d=img.data;
+ const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+ for(let y=0;y<th;y++)for(let x=0;x<tw;x++){
+  const p=y*tw+x,v=lv[p];let col;
+  const wx=x*TS,wy=y*TS;
+  if(v<=0){
+   const depth=clamp(-v*2.6,0,1);
+   col=depth<.22?mix([78,178,180],[34,128,158],depth/.22):mix([34,128,158],[18,68,108],(depth-.22)/.78);
+   const w=noise(x/14,y/5)>.72?9:0;col=[col[0]+w,col[1]+w,col[2]+w];
+   if(v>-.014)col=[218,248,246];
+   else if(v>-.032)col=mix(col,[150,232,228],.6);
+  }else{
+   /* چمن شطرنجی ایزومتریک */
+   const alt=(Math.floor(wx/48+wy/24)+Math.floor(wy/24-wx/48))&1;
+   col=alt?[150,166,78]:[155,171,81];
+   const m=fbm(wx/200+40,wy/200+11,3);
+   col=mix(col,[100,132,58],clamp((m-.5)*3,0,.8));
+   col=mix(col,[206,176,104],clamp((fbm(wx/150+7,wy/150+3,3)-.5)*3.4,0,.85));
+   const e=el[p];
+   if(e>.45)col=mix(col,[154,128,94],clamp((e-.42)*3.2,0,.9));
+   if(v<.012)col=[150,104,62];            /* لبه خاکی ساحل */
+   else if(v<.028)col=[232,208,138];      /* شن */
+   else if(v<.036)col=[118,128,62];
+   else{const g=noise(x/2,y/2)*10-5;col=[col[0]+g,col[1]+g,col[2]+g]}
+  }
+  const k=p*4;d[k]=col[0];d[k+1]=col[1];d[k+2]=col[2];d[k+3]=255;
+ }
+ c.putImageData(img,0,0);
+ /* بزرگ‌نمایی و کشیدن جزئیات */
+ const big=document.createElement("canvas");big.width=tw*HD;big.height=th*HD;
+ const g=big.getContext("2d");g.imageSmoothingQuality="high";g.drawImage(terrain,0,0,big.width,big.height);
+ terrain=big;g.scale(HD,HD);g.lineCap=g.lineJoin="round";
+ const R=rng(worldSeed+5);
+ /* رودها */
+ let made=0;
+ for(let i=0;i<1600&&made<36;i++){
+  let x=R()*tw|0,y=R()*th|0;if(el[y*tw+x]<.46)continue;
+  const path=[[x,y]];let dx=R()-.5,dy=R()-.5,ok=false;
+  for(let s=0;s<160;s++){
+   let best=1e9,bx=0,by=0;
+   for(let a=0;a<12;a++){const an=a*Math.PI/6,nx=x+Math.cos(an)*6,ny=y+Math.sin(an)*6;
+    if(nx<1||ny<1||nx>=tw-1||ny>=th-1)continue;
+    const score=lv[(ny|0)*tw+(nx|0)]-(Math.cos(an)*dx+Math.sin(an)*dy)*.035+R()*.012;
+    if(score<best){best=score;bx=nx;by=ny}}
+   dx=(bx-x)/6;dy=(by-y)/6;x=bx;y=by;path.push([x,y]);
+   if(lv[(y|0)*tw+(x|0)]<=0){ok=true;break}
+  }
+  if(!ok||path.length<12)continue;made++;
+  for(const [col,extra] of [["#e8d08a",3],["#48b4d0",0]]){
+   g.strokeStyle=col;
+   for(let k=1;k<path.length;k++){g.lineWidth=1+3*k/path.length+extra;g.beginPath();g.moveTo(...path[k-1]);g.lineTo(...path[k]);g.stroke()}
+  }
+ }
+ const dot=(x,y,rx,ry,col)=>{g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()};
+ const grass=(x,y)=>{const p=(y|0)*tw+(x|0);return lv[p]>.05&&el[p]<.46};
+ const items=[];
+ const scatter=(n,kind,test)=>{for(let i=0;i<n;i++){const x=R()*tw,y=R()*th;if(test(x,y))items.push([y,x,kind,R()])}};
+ /* بوته علف و گل */
+ for(let i=0;i<14000;i++){const x=R()*tw,y=R()*th;if(!grass(x,y))continue;
+  if(R()<.9){g.strokeStyle=R()<.5?"#6f7f38":"#c9c878";g.lineWidth=.8;g.beginPath();g.moveTo(x-2,y-2);g.lineTo(x,y);g.lineTo(x,y-3);g.moveTo(x,y);g.lineTo(x+2,y-2);g.stroke()}
+  else for(let j=0;j<3;j++)dot(x+R()*6-3,y+R()*4-2,.9,.9,["#fff","#ffe45c","#ff9ec4"][i%3])}
+ /* جنگل‌ها */
+ for(let i=0;i<1100;i++){const cx=R()*tw,cy=R()*th;
+  if(!grass(cx,cy)||fbm(cx*TS/260+40,cy*TS/260+11,3)<.49)continue;
+  for(let j=0;j<6;j++){const x=cx+R()*34-17,y=cy+R()*24-12;if(grass(x,y))items.push([y,x,R()<.45?"pine":"tree",R()])}}
+ scatter(700,"tree",grass);scatter(900,"bush",grass);scatter(450,"rock",grass);
+ /* صخره‌ها روی ارتفاعات */
+ scatter(2600,"peak",(x,y)=>{const p=(y|0)*tw+(x|0);return lv[p]>.06&&el[p]>.5});
+ items.sort((a,b)=>a[0]-b[0]);
+ for(const [y,x,kind,r] of items){
+  const s=.8+r*.45;g.save();g.translate(x,y);g.scale(s,s);
+  dot(2.5,1.5,6,2.8,"#1e3c0a55");
+  if(kind==="peak"){
+   const h=13+r*12,w=11+r*6,tip=[r*4-2,-h];
+   poly(g,[[-w,2],tip,[1,5]],"#c3ac82");poly(g,[[1,5],tip,[w,1]],"#87714f");
+   if(r>.55){poly(g,[[tip[0]-w*.3,-h*.68],tip,[tip[0]+w*.1,-h*.6]],"#f6f1e4");poly(g,[[tip[0]+w*.1,-h*.6],tip,[tip[0]+w*.3,-h*.7]],"#d4d0c6")}
+  }else if(kind==="tree"){
+   g.fillStyle="#7a4a22";g.fillRect(-1.2,-4,2.4,5);
+   dot(0,-8,6.5,5.8,"#4d6530");dot(-.6,-9,5.4,4.6,"#718a3e");dot(-2,-11,3,2.4,"#a3b565");dot(2.5,-7,2.2,1.8,"#849b4a");
+  }else if(kind==="pine"){
+   g.fillStyle="#7a4a22";g.fillRect(-1,-3,2,4);
+   dot(0,-10,3.6,10,"#274f2a");dot(-1.2,-11,1.8,7,"#3d6e36");
+  }else if(kind==="bush"){
+   dot(-2.5,-1.5,3.2,2.8,"#55702f");dot(2.5,-1.5,3.2,2.8,"#55702f");dot(0,-3,3.8,3.2,"#718a3e");dot(-1,-4,1.8,1.4,"#a9bb6a");
+  }else{
+   poly(g,[[-6,0],[-4,-5],[1,-7],[6,-3],[5,1],[-1,2]],"#7d8288");
+   poly(g,[[-4,-5],[1,-7],[6,-3],[0,-2]],"#c3c8cc");poly(g,[[-6,0],[-4,-5],[0,-2],[-1,2]],"#9ea4aa");
+  }
+  g.restore();
+ }
+ for(let gy=0;gy<ROWS;gy++)for(let gx=0;gx<COLS;gx++){
+  const p=(gy*CELL+6)/TS*tw+(gx*CELL+6)/TS,i=gy*COLS+gx;
+  landAt[i]=lv[p]>.008?1:0;heightAt[i]=el[p];
+ }
+}
+function assignCountries(){
+ const R=rng(worldSeed+9);countries=[];countryAt.fill(-1);
+ let id=0;
+ const seeds=[];
+ CONTINENTS.forEach(c=>{
+  const cells=[];
+  for(let i=0;i<N;i++){if(!landAt[i])continue;const x=(i%COLS+.5)*CELL,y=((i/COLS|0)+.5)*CELL;
+   if(Math.hypot((x-c.x)/c.rx,(y-c.y)/c.ry)<.85&&heightAt[i]<.45)cells.push(i)}
+  const mine=[];
+  for(let k=0;k<c.n;k++){
+   let best=0,bd=-1;
+   for(let t=0;t<60;t++){const i=cells[R()*cells.length|0],x=(i%COLS+.5)*CELL,y=((i/COLS|0)+.5)*CELL;
+    let d=1e12;for(const s of mine)d=Math.min(d,(s.x-x)**2+(s.y-y)**2);
+    if(d>bd){bd=d;best={x,y,i}}}
+   mine.push(best);seeds.push({...best,id});
+   countries.push({id,name:NAMES[id],hue:(id*137.5)%360,capital:best.i,alive:true,
+    money:500+R()*600,inf:12+(R()*18|0),tank:2+(R()*6|0),jet:R()*3|0,tech:0,def:0,aggr:.15+R()*.55});
+   id++;
+  }
+ });
+ for(let i=0;i<N;i++){
+  if(!landAt[i])continue;
+  const x=(i%COLS+.5)*CELL,y=((i/COLS|0)+.5)*CELL;
+  const wx=x+(noise(x/60,y/60)-.5)*80,wy=y+(noise(x/60+9,y/60+4)-.5)*80;
+  let best=0,bd=1e12;for(const s of seeds){const d=((wx-s.x)**2+(wy-s.y)**2)*(s.id===0?.5:1);if(d<bd){bd=d;best=s.id}}
+  countryAt[i]=best;
+ }
+ countries[0].hue=43;countries[0].inf=20;countries[0].tank=4;countries[0].jet=0;
+ for(const c of countries){c.mis=0;c.sam=0}
+}
+function paintPolitical(){
+ if(!political){political=document.createElement("canvas");political.width=W/3;political.height=H/3}
+ const c=political.getContext("2d");c.clearRect(0,0,political.width,political.height);paintSmooth(c);
+}
+/* ---------- ساختمان‌های سه‌بعدی‌نما ---------- */
+const sprites={};
+function poly(c,pts,fill){c.fillStyle=fill;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fill()}
+/* مکعب ایزومتریک: (x,y) مرکز کف */
+function box(c,x,y,w,d,h,col,win){
+ const a=[x-w,y-w*.5],b=[x-w+d,y-w*.5+d*.5],e=[x+d,y-w*.5+d*.5-0],f=[x,y-w];
+ const L=[x-(w+d)/2,y],B=[x+(w-d)/2,y+(w+d)/4],Rr=[x+(w+d)/2,y-(w-d)/4*0],T=[x-(w-d)/2,y-(w+d)/4];
+ L[1]=y-(w-d)/4;Rr[1]=y+(w-d)/4;
+ const up=p=>[p[0],p[1]-h];
+ poly(c,[L,B,up(B),up(L)],col[1]);poly(c,[B,Rr,up(Rr),up(B)],col[2]);poly(c,[up(L),up(B),up(Rr),up(T)],col[0]);
+ if(win){
+  for(const [p,q,lit] of [[L,B,"#bfe8ff"],[B,Rr,"#ffe59a"]]){
+   const len=Math.hypot(q[0]-p[0],q[1]-p[1]),cols=Math.max(1,len/9|0),rows=Math.max(1,h/9|0);
+   for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+    const t=(i+.25)/cols,t2=(i+.7)/cols,yy=-4-j*(h-3)/rows;
+    const P=s=>[p[0]+(q[0]-p[0])*s,p[1]+(q[1]-p[1])*s];
+    const m=P(t),n=P(t2);
+    poly(c,[[m[0],m[1]+yy],[n[0],n[1]+yy],[n[0],n[1]+yy-4.5],[m[0],m[1]+yy-4.5]],(i*7+j*3)%5?lit:"#22384f");
+   }
+  }
+ }
+}
+const shadow=(c,x,y,rx,ry)=>{c.fillStyle="#0005";c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill()};
+const pad=(c,col,rx=92)=>{
+ const ry=rx*.52,dia=(k,dy,fill)=>poly(c,[[100,138-ry*k+dy],[100+rx*k,138+dy],[100,138+ry*k+dy],[100-rx*k,138+dy]],fill);
+ shadow(c,106,144,rx,ry);
+ dia(1,6,"#7c5a34");dia(1,0,"#d9bd84");dia(.86,0,"#c4a46c");
+ for(let k=0;k<4;k++)for(const [ax,ay,bx,by] of [[0,-1,1,0],[1,0,0,1],[0,1,-1,0],[-1,0,0,-1]]){
+  const t=(k+.5)/4,x=100+(ax+(bx-ax)*t)*rx*.93,y=138+(ay+(by-ay)*t)*ry*.93;
+  c.fillStyle="#b9bec2";c.beginPath();c.ellipse(x,y,6,3.6,0,0,7);c.fill()}
+};
+const C={glass:["#b9d6ee","#5b86ad","#3c6288"],white:["#f4f1ea","#d4cdc0","#aaa294"],brick:["#d98b66","#b5654a","#8a4732"],grey:["#c7ced6","#8f9aa6","#6b7683"],red:["#d96a52","#a8452f","#7f3020"],green:["#93a56c","#6d7d4c","#505c37"],sand:["#ecd7a6","#caae77","#a28756"]};
+function cylinder(c,x,y,r,h,top,side){c.fillStyle=side;c.beginPath();c.ellipse(x,y,r,r*.45,0,0,Math.PI);c.lineTo(x-r,y-h);c.lineTo(x+r,y-h);c.fill();c.fillStyle=top;c.beginPath();c.ellipse(x,y-h,r,r*.45,0,0,7);c.fill()}
+function tree(c,x,y){shadow(c,x+3,y+2,7,3);c.fillStyle="#2f7443";c.beginPath();c.arc(x,y-8,7,0,7);c.fill();c.fillStyle="#4a9457";c.beginPath();c.arc(x-2,y-10,4,0,7);c.fill()}
+const DRAW={
+ city(c){pad(c,"#8d9298");
+  c.strokeStyle="#474c55";c.lineWidth=7;c.beginPath();c.moveTo(54,114);c.lineTo(146,162);c.moveTo(146,114);c.lineTo(54,162);c.stroke();
+  box(c,100,116,24,24,66,C.glass,1);box(c,64,132,22,22,40,C.white,1);box(c,137,132,20,20,54,C.grey,1);
+  box(c,100,158,22,22,26,C.brick,1);box(c,38,142,14,14,20,C.sand,1);box(c,164,144,14,14,24,C.brick,1);
+  c.fillStyle="#d33";c.fillRect(99,34,2,16);tree(c,68,164);tree(c,134,166);tree(c,100,181)},
+ capital(c){DRAW.city(c);box(c,100,110,20,20,84,C.glass,1);c.fillStyle="#333";c.fillRect(99,2,2,24);poly(c,[[101,3],[125,9],[101,16]],"#f2b632")},
+ factory(c){pad(c,"#8a8275");
+  cylinder(c,140,112,8,66,"#333","#b5553f");cylinder(c,160,124,8,54,"#333","#9c9c9c");
+  box(c,90,148,70,40,30,C.brick,1);
+  for(let i=0;i<3;i++){const x=54+i*22,y=96+i*11;poly(c,[[x,y+12],[x+20,y-8],[x+22,y+24]],"#8fc0d8")}
+  box(c,152,148,16,20,18,C.grey,1)},
+ bank(c){pad(c,"#b9b4a6");box(c,100,150,62,50,12,C.white);box(c,100,138,52,40,40,C.sand);
+  c.fillStyle="#fbf8ef";for(let i=0;i<5;i++){const x=60+i*10,y=116+i*5;c.fillRect(x,y-18,5,34)}
+  poly(c,[[54,96],[76,72],[112,120]],"#f6f1e2");poly(c,[[76,72],[122,54],[158,96],[112,120]],"#d9b65a");
+  c.fillStyle="#b28718";c.font="bold 22px Arial";c.fillText("$",73,101)},
+ power(c){pad(c,"#7f8890");
+  for(const [x,y] of [[70,132],[118,120]]){poly(c,[[x-25,y],[x-13,y-38],[x-18,y-68],[x+18,y-68],[x+13,y-38],[x+25,y]],"#d8d6cf");
+   c.fillStyle="#d8d6cf";c.beginPath();c.ellipse(x,y,25,10,0,0,Math.PI);c.fill();c.fillStyle="#555";c.beginPath();c.ellipse(x,y-68,18,7,0,0,7);c.fill()}
+  box(c,140,160,36,28,24,C.grey,1);c.font="24px Arial";c.fillStyle="#ffd02a";c.fillText("⚡",58,168)},
+ research(c){pad(c,"#9fa9b3");box(c,84,146,50,34,34,C.white,1);box(c,140,154,28,28,50,C.glass,1);
+  cylinder(c,100,104,26,8,"#ddd","#aaa");const g=c.createRadialGradient(92,82,3,100,94,28);g.addColorStop(0,"#fff");g.addColorStop(1,"#4aa8c9");
+  c.fillStyle=g;c.beginPath();c.arc(100,96,26,Math.PI,0);c.fill();tree(c,62,170);tree(c,120,180)},
+ barracks(c){pad(c,"#a08f68");box(c,70,130,52,24,22,C.green,1);box(c,112,152,52,24,22,C.green,1);box(c,140,118,20,20,34,C.sand,1);
+  c.fillStyle="#333";c.fillRect(62,62,2,50);poly(c,[[64,62],[90,70],[64,79]],"#c0392b");
+  for(let i=0;i<4;i++){c.fillStyle="#3f4d2c";c.fillRect(56+i*12,162+i*4,5,11);c.fillStyle="#d6b48c";c.fillRect(56+i*12,158+i*4,5,4)}},
+ defense(c){pad(c,"#6f7558");box(c,100,108,50,8,22,C.grey);box(c,58,140,14,14,40,C.grey,1);box(c,142,140,14,14,40,C.grey,1);
+  cylinder(c,100,140,30,16,"#9aa56f","#67724a");c.fillStyle="#7f8a59";c.beginPath();c.arc(100,124,19,Math.PI,0);c.fill();
+  c.strokeStyle="#39402a";c.lineWidth=7;c.beginPath();c.moveTo(108,116);c.lineTo(152,90);c.stroke();box(c,100,172,50,8,16,C.grey)},
+ farm(c){pad(c,"#7d9a45");const f=["#e3c04f","#8fbf4a","#c98f3e","#a9cf55"];
+  [[100,100],[60,122],[140,122],[100,144]].forEach(([x,y],i)=>{poly(c,[[x,y-18],[x+36,y],[x,y+18],[x-36,y]],f[i]);c.strokeStyle="#0003";c.lineWidth=2;for(let k=-2;k<3;k++){c.beginPath();c.moveTo(x-18+k*6,y-9-k*3);c.lineTo(x+18+k*6,y+9-k*3);c.stroke()}});
+  box(c,100,176,22,18,18,C.red);cylinder(c,126,174,9,30,"#ddd","#aaa");tree(c,34,140);tree(c,168,142)},
+ hospital(c){pad(c,"#a9b3ad");box(c,100,146,60,40,46,C.white,1);box(c,64,160,22,22,26,C.white,1);box(c,100,90,18,18,12,C.white);
+  c.fillStyle="#d62f2f";c.fillRect(95,58,10,26);c.fillRect(87,66,26,10);tree(c,140,168);tree(c,156,158)},
+ stadium(c){pad(c,"#8b8f96");const el=(y,rx,ry,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(100,y,rx,ry,0,0,7);c.fill()};
+  el(140,80,44,"#8e98a6");el(118,80,44,"#e4e8ee");el(119,66,34,"#c0473a");el(122,54,27,"#3d6fae");el(126,40,19,"#3f9a4d");
+  c.strokeStyle="#fff";c.lineWidth=1.5;c.beginPath();c.ellipse(100,126,11,6,0,0,7);c.moveTo(100,108);c.lineTo(100,144);c.stroke();
+  for(const x of [24,176]){c.fillStyle="#555";c.fillRect(x,62,3,64);c.fillStyle="#fff6b0";c.fillRect(x-7,56,17,9)}},
+ sam(c){pad(c,"#6b7351");box(c,58,132,30,18,14,C.green);box(c,142,140,30,18,14,C.green);
+  for(const [x,y] of [[52,112],[138,120]]){c.strokeStyle="#dfe4e8";c.lineWidth=7;for(let k=0;k<3;k++){c.beginPath();c.moveTo(x+k*9,y+k*4);c.lineTo(x+k*9+22,y+k*4-34);c.stroke();poly(c,[[x+k*9+19,y+k*4-33],[x+k*9+28,y+k*4-44],[x+k*9+26,y+k*4-31]],"#d9432f")}}
+  box(c,100,168,22,22,18,C.grey,1);c.fillStyle="#555";c.fillRect(98,112,4,36);c.fillStyle="#e8edf2";c.beginPath();c.ellipse(100,106,22,14,-.5,0,7);c.fill();c.strokeStyle="#667";c.lineWidth=2;c.stroke()},
+ silo(c){pad(c,"#77705f");for(const [x,y] of [[62,130],[138,130],[100,162]]){cylinder(c,x,y,24,8,"#999","#666");c.fillStyle="#222";c.beginPath();c.ellipse(x,y-8,15,7,0,0,7);c.fill();
+   c.fillStyle="#e8e8e2";c.fillRect(x-6,y-52,12,44);poly(c,[[x-6,y-52],[x,y-68],[x+6,y-52]],"#d9432f");poly(c,[[x-6,y-20],[x-13,y-8],[x-6,y-8]],"#d9432f");poly(c,[[x+6,y-20],[x+13,y-8],[x+6,y-8]],"#d9432f")}
+  box(c,100,100,26,18,18,C.grey,1)},
+ port(c){shadow(c,106,142,90,44);poly(c,[[100,90],[186,134],[100,182],[14,134]],"#2a7ea0");
+  poly(c,[[100,90],[150,116],[64,162],[14,134]],"#b9ad90");
+  box(c,64,126,24,24,24,C.red,1);box(c,96,110,22,22,18,C.glass,1);
+  c.strokeStyle="#f2b632";c.lineWidth=4;c.beginPath();c.moveTo(84,140);c.lineTo(84,78);c.lineTo(132,94);c.moveTo(126,92);c.lineTo(126,120);c.stroke();
+  poly(c,[[98,160],[156,130],[178,132],[170,150],[118,176]],"#a83a2c");box(c,126,158,14,10,10,C.red);box(c,148,146,14,10,10,C.glass);box(c,165,138,10,12,18,C.white,1)},
+ airport(c){pad(c,"#6f8a54");poly(c,[[22,130],[52,115],[178,178],[148,193]].map(p=>[p[0],p[1]-14]),"#3b4048");
+  c.strokeStyle="#fff";c.lineWidth=2;c.setLineDash([9,8]);c.beginPath();c.moveTo(40,111);c.lineTo(160,171);c.stroke();c.setLineDash([]);
+  box(c,132,112,44,24,18,C.white,1);cylinder(c,80,104,6,42,"#eee","#bbb");box(c,80,66,16,16,12,C.glass)}
+};
+function sprite(type){
+ if(!sprites[type]){const cv=document.createElement("canvas");cv.width=cv.height=200;const c=cv.getContext("2d");DRAW[type](c);sprites[type]=cv}
+ return sprites[type];
+}
+function plane(c,x,y,a,s,col){c.save();c.translate(x,y);c.rotate(a);c.scale(s,s);
+ poly(c,[[14,0],[3,-2.5],[-2,-13],[-5,-13],[-3,-2.5],[-10,-1.5],[-13,-6],[-15,-6],[-13,0],[-15,6],[-13,6],[-10,1.5],[-3,2.5],[-5,13],[-2,13],[3,2.5]],col);c.restore()}
+/* ---------- قواعد بازی ---------- */
+const TYPES={
+ city:{name:"محله مسکونی",cost:900,income:90,pop:12000,energy:-8,desc:"جمعیت و مالیات"},
+ factory:{name:"کارخانه",cost:650,income:160,energy:-12,desc:"درآمد تولید"},
+ bank:{name:"بانک",cost:1000,income:130,energy:-4,desc:"درآمد و مهار تورم"},
+ power:{name:"نیروگاه",cost:750,income:20,energy:50,desc:"۵۰ واحد انرژی"},
+ research:{name:"تحقیقات",cost:1200,income:-20,energy:-10,desc:"هر ۳ دوره +۱ فناوری"},
+ barracks:{name:"پادگان",cost:700,income:-15,energy:-5,desc:"سربازگیری هر دوره"},
+ defense:{name:"مرکز دفاعی",cost:800,income:-10,energy:-5,desc:"دفاع +۲۵٪"},
+ port:{name:"بندر",cost:850,income:110,energy:-5,desc:"تجارت و حمله دریایی"},
+ airport:{name:"فرودگاه",cost:1100,income:100,energy:-10,desc:"خرید جنگنده"},
+ silo:{name:"پایگاه موشکی",cost:1400,income:-20,energy:-12,desc:"خرید موشک"},
+ sam:{name:"پدافند هوایی",cost:900,income:-10,energy:-8,desc:"رهگیری موشک"},
+ farm:{name:"مزرعه",cost:400,income:70,pop:1500,energy:-2,desc:"غذا و درآمد"},
+ hospital:{name:"بیمارستان",cost:800,income:25,pop:6000,energy:-6,desc:"رشد جمعیت"},
+ stadium:{name:"ورزشگاه",cost:1300,income:170,pop:2000,energy:-8,desc:"گردشگری و درآمد"}
+};
+const UNITS={inf:{name:"پیاده‌نظام",icon:"🪖",cost:25,power:1},tank:{name:"تانک",icon:"🛡️",cost:110,power:4},jet:{name:"جنگنده",icon:"✈️",cost:260,power:9}};
+let countries=[],buildings=[],playerId=0,turn=1,money=2000,population=35000,inflation=2,attacksLeft=2,progress=0;
+let history=[],news=[],selectedBuild=null,targetId=null,effects=[],over=false;
+
+const me=()=>countries[playerId];
+/* ---------- سطح ساختمان، کارکنان و حقوق ---------- */
+const MAXLV=3,WAGE=2.5;
+const STAFF={city:6,factory:18,bank:10,power:12,research:10,barracks:8,defense:8,port:14,airport:14,silo:10,sam:8,farm:7,hospital:12,stadium:15};
+const WAGES={low:{name:"کم",k:.7,mood:-12,work:.9},mid:{name:"عادی",k:1,mood:0,work:1},high:{name:"زیاد",k:1.35,mood:10,work:1.1}};
+let wageLevel="mid";
+const lvl=b=>b.lvl||1;
+const levels=type=>buildings.filter(b=>b.owner===playerId&&b.type===type&&finished(b)).reduce((s,b)=>s+1+(lvl(b)-1)*.5,0);
+const grossOf=(b,l=lvl(b))=>Math.round(Math.max(0,TYPES[b.type].income)*(1+.6*(l-1))*WAGES[wageLevel].work);
+const staffOf=(b,l=lvl(b))=>Math.round(STAFF[b.type]*(1+.4*(l-1)));
+const salaryOf=(b,l=lvl(b))=>price(staffOf(b,l)*WAGE*WAGES[wageLevel].k);
+const energyOf=(b,l=lvl(b))=>Math.round(TYPES[b.type].energy*(1+(TYPES[b.type].energy>0?.6:.3)*(l-1)));
+const upCost=b=>price(TYPES[b.type].cost*.7*lvl(b));
+const myBuildings=()=>buildings.filter(b=>b.owner===playerId);
+const finished=b=>!b.until;
+const count=type=>buildings.filter(b=>b.owner===playerId&&b.type===type&&finished(b)).length;
+const price=base=>Math.round(base*(1+(inflation-2)/100));
+const armyPower=c=>c.inf+c.tank*4+c.jet*9;
+function areas(){const a=new Array(countries.length).fill(0);for(let i=0;i<N;i++)if(countryAt[i]>=0)a[countryAt[i]]++;return a}
+function economy(){
+ let income=100,energy=20,pop=0;
+ let salaries=0;for(const b of buildings){if(b.owner!==playerId||!finished(b))continue;const t=TYPES[b.type];income+=grossOf(b);salaries+=salaryOf(b);energy+=energyOf(b);pop+=t.pop||0}
+ const area=areas()[playerId];
+ const tax=Math.round((population/900+area*.12)*(.5+satisfaction/120)),upkeep=Math.round(me().inf*.8+me().tank*3+me().jet*7+me().mis*4);
+ let total=income+tax;if(energy<0)total=Math.round(total*.7);
+ if(protest)total=Math.round(total*.5);
+ return {salaries,income:total-salaries-upkeep+tradeIncome()-(me().loan>0?LOAN_PAY:0),upkeep,energy,pop,area};
+}
+function neighbors(id){
+ const set=new Set();
+ for(let i=0;i<N;i++){if(countryAt[i]!==id)continue;
+  for(const j of [i-1,i+1,i-COLS,i+COLS]){const o=countryAt[j];if(o!==undefined&&o>=0&&o!==id)set.add(o)}}
+ return set;
+}
+function isCoastCell(i){return [i-1,i+1,i-COLS,i+COLS].some(j=>!landAt[j])}
+function reach(target){
+ if(neighbors(playerId).has(target))return "land";
+ if(count("port")&&countryAt.some((v,i)=>v===target&&isCoastCell(i)))return "sea";
+ return null;
+}
+function forces(c,share){return {inf:Math.round(c.inf*share),tank:Math.round(c.tank*share),jet:Math.round(c.jet*share)}}
+function strengths(att,def,f,sea){
+ const a=(f.inf+f.tank*4+f.jet*9)*(1+att.tech*.08)*(sea?.8:1);
+ const forts=def.id===playerId?levels("defense")*.25:def.def*.25;
+ const help=def.id===playerId?partners("ally").reduce((s,c)=>s+armyPower(c)*.25,0):0;
+ const d=(armyPower(def)+help+6)*(1+def.tech*.08)*(1.15+forts);
+ return {a,d};
+}
+const roll=()=>.7+Math.random()*.6;
+function odds(a,d){let w=0;for(let i=0;i<2000;i++)if(a*roll()>d*roll())w++;return Math.round(w/20)}
+
+/* انتقال قلمرو: از مرز مهاجم به داخل پیشروی می‌کند */
+function conquer(att,def,share){
+ const cells=[];for(let i=0;i<N;i++)if(countryAt[i]===def)cells.push(i);
+ const need=share>=1?cells.length:Math.ceil(cells.length*share);
+ const seen=new Set();let queue=cells.filter(i=>[i-1,i+1,i-COLS,i+COLS].some(j=>countryAt[j]===att));
+ if(!queue.length)queue=cells.filter(isCoastCell).slice(0,1);
+ queue.forEach(i=>seen.add(i));
+ let taken=0;
+ for(let q=0;q<queue.length&&taken<need;q++){
+  const i=queue[q];countryAt[i]=att;taken++;
+  for(const j of [i-1,i+1,i-COLS,i+COLS])if(!seen.has(j)&&countryAt[j]===def){seen.add(j);queue.push(j)}
+ }
+ const left=cells.filter(i=>countryAt[i]===def);
+ if(left.length<8){left.forEach(i=>countryAt[i]=att);countries[def].alive=false}
+ else if(countryAt[countries[def].capital]!==def){
+  const next=cities.find(x=>countryAt[x.i]===def);countries[def].capital=next?next.i:left[left.length>>1];
+  if(!next)cities.push({i:countries[def].capital,name:cityName(Math.random),seed:Math.random()*1e9|0});
+ }
+ for(const b of buildings){const o=countryAt[b.i];if(o!==b.owner&&o>=0){b.owner=o}}
+ if(!countries[def].alive){countries[att].money+=countries[def].money*.6;if(att===playerId)money+=Math.round(countries[def].money*.6)}
+ return taken;
+}
+function battle(att,defc,f,sea){
+ const {a,d}=strengths(att,defc,f,sea),ra=a*roll(),rd=d*roll(),win=ra>rd,ratio=ra/rd;
+ const lossA=clamp(win?.35/ratio:.55,.08,.65),lossD=clamp(win?.6:.3*ratio,.08,.7);
+ const lost={},dead={};
+ for(const k in UNITS){lost[k]=Math.round(f[k]*lossA);att[k]-=lost[k];dead[k]=Math.round(defc[k]*lossD);defc[k]-=dead[k]}
+ const from=att.capital,to=defc.capital;
+ let taken=0;if(win)taken=conquer(att.id,defc.id,defc.id===playerId?clamp(.12+(ratio-1)*.2,.12,.3):ratio>1.8?1:clamp(.3+(ratio-1)*.5,.3,.7));
+ effects.push({from,to,t:performance.now(),col:att.id===playerId?"#ffd166":"#ff5b45"});
+ return {win,lost,dead,taken};
+}
+
+const MISSILE=320;
+const samOf=c=>c.id===playerId?levels("sam"):c.sam;
+const interceptChance=c=>Math.min(.8,samOf(c)*.2);
+let misUsed=false;
+function buyMissile(n){
+ const cost=price(MISSILE)*n;
+ if(!count("silo")){note("اول پایگاه موشکی بساز.");return}
+ if(money<cost){note("خزانه کافی نیست.");return}
+ money-=cost;me().mis+=n;inflation=Math.min(100,inflation+cost/6000);
+ updateUI();if(targetId!==null)showTarget(targetId);
+}
+/* هر موشک ممکن است رهگیری شود؛ هر اصابت ۸٪ ارتش را نابود می‌کند */
+function salvo(att,def,n){
+ att.mis-=n;const p=interceptChance(def),r={sent:n,stopped:0,hit:0,lost:{inf:0,tank:0,jet:0},wrecked:[],fort:0};
+ const shots=[];
+ for(let k=0;k<n;k++){
+  const stop=Math.random()<p;shots.push(stop);
+  if(stop){r.stopped++;continue}
+  r.hit++;
+  for(const u in UNITS){const d=Math.min(def[u],Math.round(def[u]*.08+Math.random()*(u==="inf"?2:.6)));def[u]-=d;r.lost[u]+=d}
+  if(def.id===playerId){
+   const own=buildings.filter(b=>b.owner===playerId);
+   if(own.length>1&&Math.random()<.5){const b=own[Math.random()*own.length|0];buildings.splice(buildings.indexOf(b),1);r.wrecked.push(TYPES[b.type].name)}
+  }else{
+   def.money*=.93;
+   if(def.def>0&&Math.random()<.3){def.def--;r.fort++}
+   if(def.sam>0&&Math.random()<.15)def.sam--;
+  }
+ }
+ const now=performance.now();
+ shots.forEach((stop,k)=>effects.push({kind:"mis",from:att.capital,to:def.capital,t:now+k*220,stop,jx:Math.random()*60-30,jy:Math.random()*50-25}));
+ return r;
+}
+function missileDialog(id){
+ if(atPeace(countries[id])){note("با این کشور پیمان داری؛ اول از بخش روابط لغوش کن.");return}
+ const t=countries[id];
+ if(over)return;
+ if(me().mis<1){note("موشک نداری. پایگاه موشکی بساز و از بخش ارتش موشک بخر.");return}
+ if(misUsed){note("در هر دوره فقط یک بار می‌توانی موشک شلیک کنی.");return}
+ const max=Math.min(10,me().mis),p=Math.round(interceptChance(t)*100);
+ showModal("🚀 حمله موشکی به "+t.name,
+  `<div class="muted">برد موشک نامحدود است. موشک ارتش و دفاع دشمن را ضعیف می‌کند ولی خاک نمی‌گیرد.</div>
+   <div>تعداد موشک: <b id="misTxt"></b></div><input type="range" id="misN" min="1" max="${max}" value="${max}">
+   <div>📡 پدافند دشمن: <b>${fmt(t.sam)}</b> • احتمال رهگیری هر موشک: <b class="bad">${fmt(p)}٪</b></div>`,
+  [{text:"شلیک",cls:"danger",fn:()=>fire(id,+$("misN").value)},{text:"انصراف",fn:closeModal}]);
+ const u=()=>$("misTxt").textContent=fmt(+$("misN").value);$("misN").oninput=u;u();
+}
+function fire(id,n){
+ if(misUsed||n<1||n>me().mis)return;
+ misUsed=true;weary+=4;const t=countries[id];breakPacts(t);addRel(t,-40);const r=salvo(me(),t,n);
+ inflation=Math.min(100,inflation+.15*n);
+ log(`🚀 ${fmt(n)} موشک به ${t.name}: ${fmt(r.hit)} اصابت، ${fmt(r.stopped)} رهگیری.`);
+ closeModal();updateUI();showTarget(id);
+ note(`اصابت ${fmt(r.hit)} • رهگیری ${fmt(r.stopped)} — تلفات دشمن: 🪖${fmt(r.lost.inf)} 🛡️${fmt(r.lost.tank)} ✈️${fmt(r.lost.jet)}`);
+}
+function recruit(k,n){
+ const cost=price(UNITS[k].cost)*n;
+ if(k==="jet"&&!count("airport")){note("برای جنگنده اول فرودگاه بساز.");return}
+ if(k==="tank"&&!count("factory")){note("برای تانک کارخانه لازم است.");return}
+ if(money<cost){note("خزانه کافی نیست.");return}
+ money-=cost;me()[k]+=n;inflation=Math.min(100,inflation+cost/6000);
+ updateUI();if(targetId!==null)showTarget(targetId);
+}
+function attackDialog(id){
+ if(atPeace(countries[id])){note("با این کشور پیمان داری؛ اول از بخش روابط لغوش کن.");return}
+ const how=reach(id),t=countries[id];
+ if(over)return;
+ if(!how){note("به این کشور راه نداری: باید همسایه باشی یا بندر داشته باشی.");return}
+ if(attacksLeft<1){note("در این دوره دیگر حمله‌ای باقی نمانده.");return}
+ if(armyPower(me())<1){note("ارتشی نداری.");return}
+ showModal("⚔️ حمله به "+t.name,
+  `<div class="muted">${how==="sea"?"حمله دریایی: قدرت مهاجم ۲۰٪ کمتر":"حمله زمینی"}</div>
+   <div>چه سهمی از ارتش اعزام شود؟ <b id="shareTxt"></b></div>
+   <input type="range" id="share" min="10" max="100" step="5" value="70"><div id="preview"></div>`,
+  [{text:"آغاز حمله",cls:"danger",fn:()=>doAttack(id,+$("share").value/100,how)},{text:"انصراف",fn:closeModal}]);
+ const update=()=>{const s=+$("share").value/100,f=forces(me(),s),{a,d}=strengths(me(),t,f,how==="sea"),p=odds(a,d);
+  $("shareTxt").textContent=fmt(s*100)+"٪";
+  $("preview").innerHTML=`🪖 ${fmt(f.inf)} &nbsp; 🛡️ ${fmt(f.tank)} &nbsp; ✈️ ${fmt(f.jet)}<br>قدرت حمله ${fmt(a)} در برابر دفاع ${fmt(d)}<br>
+   احتمال پیروزی: <b class="${p>55?"good":"bad"}">${fmt(p)}٪</b><div class="bar"><i style="width:${p}%;background:${p>55?"#55c46c":"#e0604c"}"></i></div>`};
+ $("share").oninput=update;update();
+}
+function doAttack(id,share,how){
+ if(attacksLeft<1)return;
+ const t=countries[id],f=forces(me(),share);
+ if(f.inf+f.tank+f.jet<1){note("نیرویی انتخاب نشده.");return}
+ attacksLeft--;weary+=6;breakPacts(t);addRel(t,-50);const r=battle(me(),t,f,how==="sea");
+ inflation=Math.min(100,inflation+.6);
+ log(r.win?`⚔️ پیروزی بر ${t.name}! ${fmt(r.taken)} منطقه فتح شد.`:`💥 حمله به ${t.name} شکست خورد.`);
+ paintPolitical();updateUI();closeTarget();
+ const line=o=>`🪖 ${fmt(o.inf)} &nbsp; 🛡️ ${fmt(o.tank)} &nbsp; ✈️ ${fmt(o.jet)}`;
+ showModal(r.win?"🏆 پیروزی":"💥 شکست",
+  `${r.win?`${fmt(r.taken)} منطقه به کشور تو پیوست.${t.alive?"":"<br><b>"+t.name+" کاملاً سقوط کرد.</b>"}`:"ارتش عقب‌نشینی کرد."}<br>تلفات تو: ${line(r.lost)}<br>تلفات دشمن: ${line(r.dead)}`,
+  [{text:"ادامه",cls:"primary",fn:()=>{closeModal();checkEnd()}}]);
+}
+function checkEnd(){
+ const a=areas(),land=a.reduce((x,y)=>x+y,0);
+ const won=a[playerId]>land*.5,dead=!me().alive||a[playerId]===0;
+ if((won||dead)&&!over){over=true;
+  showModal(won?"👑 سلطه بر جهان":"پایان بازی",won?"بیش از نیمی از خشکی‌های جهان زیر پرچم توست.":"کشورت سقوط کرد.",
+   [{text:"بازی جدید",cls:"primary",fn:newGame},{text:"تماشای نقشه",fn:closeModal}])}
+}
+/* ---------- رضایت مردم و اعتراض ---------- */
+let satisfaction=65,weary=0,protest=false,quiet=0,policyTurn=0,lastHit=0;
+const PROTEST_AT=80,PROTEST_END=70;
+function satTarget(){
+ const e=economy(),fun=Math.min(22,levels("stadium")*5+levels("hospital")*4+levels("farm")*2+levels("city"));
+ return clamp(66+fun+WAGES[wageLevel].mood-inflation*.6-(e.energy<0?10:0)-(e.income<0?6:0)-weary,0,100);
+}
+const mood=v=>v>=70?["😄 خوشحال","#6ee76e"]:v>=45?["🙂 راضی","#d9d36a"]:v>=25?["😟 ناراضی","#f0a24c"]:["😡 خشمگین","#ff6a55"];
+function peopleTurn(){
+ satisfaction=clamp(satisfaction+(satTarget()-satisfaction)*.35-(protest?6:0),0,100);
+ weary*=.7;if(quiet>0)quiet--;
+ if(protest){
+  const own=buildings.filter(b=>b.owner===playerId&&finished(b));
+  if(own.length>2&&Math.random()<.2){const b=own[Math.random()*own.length|0];buildings.splice(buildings.indexOf(b),1);log(`🔥 معترضان به ${TYPES[b.type].name} آسیب زدند و تعطیل شد.`)}
+ }
+ if(satisfaction<25){const d=Math.round(me().inf*.05);me().inf-=d;population=Math.max(5000,population-Math.round(population*.012));log(`😡 نارضایتی: ${fmt(d)} سرباز ترک خدمت کردند و مردم مهاجرت می‌کنند.`)}
+}
+/* true یعنی همین حالا اعتراض تازه شروع شد */
+function checkProtest(){
+ if(protest&&inflation<PROTEST_END){protest=false;log("🕊️ تورم پایین آمد و اعتراض‌ها تمام شد.");note("اعتراض‌ها تمام شد.");return false}
+ if(!protest&&!quiet&&inflation>=PROTEST_AT){protest=true;satisfaction=clamp(satisfaction-15,0,100);log("📢 تورم به ۸۰٪ رسید؛ مردم به خیابان آمدند!");return true}
+ return false;
+}
+const subsidyCost=()=>Math.max(800,Math.round(money*.4));
+function protestDialog(){
+ showModal("📢 اعتراض مردمی",
+  `<div>تورم <b class="bad">${fmt(inflation)}٪</b> است و مردم در شهرها اعتراض می‌کنند.</div>
+   <div class="muted">تا وقتی اعتراض ادامه دارد درآمد نصف می‌شود، رضایت هر دوره کم می‌شود و ممکن است ساختمان‌ها آسیب ببینند. با رسیدن تورم به زیر ${fmt(PROTEST_END)}٪ تمام می‌شود.</div>
+   <div class="muted">🍞 یارانه: ${fmt(subsidyCost())} سکه، تورم −۱۵، رضایت +۱۰<br>✂️ ریاضت: رایگان، تورم −۱۲، رضایت −۸<br>🪖 سرکوب: ۱۰٪ پیاده‌نظام از دست می‌رود، رضایت −۲۰، سه دوره سکوت</div>`,
+  [{text:"🍞 یارانه",cls:"primary",fn:()=>answer("subsidy")},{text:"✂️ ریاضت",fn:()=>answer("cut")},{text:"🪖 سرکوب",cls:"danger",fn:()=>answer("force")},{text:"بعداً",fn:closeModal}]);
+}
+function answer(kind){
+ if(!protest){closeModal();return}
+ if(kind==="force"){
+  if(me().inf<10){note("سرباز کافی نداری.");return}
+  me().inf-=Math.round(me().inf*.1);satisfaction=clamp(satisfaction-20,0,100);protest=false;quiet=3;log("🪖 اعتراض‌ها سرکوب شد؛ مردم خشمگین‌اند.");
+ }else{
+  if(policyTurn===turn){note("این دوره یک تصمیم اقتصادی گرفته‌ای.");return}
+  if(kind==="subsidy"){const c=subsidyCost();if(money<c){note("خزانه برای یارانه کافی نیست.");return}money-=c;inflation=Math.max(0,inflation-15);satisfaction=clamp(satisfaction+10,0,100);log("🍞 یارانه پرداخت شد.")}
+  else{inflation=Math.max(0,inflation-12);satisfaction=clamp(satisfaction-8,0,100);log("✂️ سیاست ریاضتی اجرا شد.")}
+  policyTurn=turn;
+ }
+ closeModal();checkProtest();updateUI();
+}
+const PRINT=1500;
+function printMoney(){
+ if(over)return;
+ money+=PRINT;inflation=Math.min(100,inflation+12);log(`🖨️ ${fmt(PRINT)} سکه چاپ شد؛ تورم بالا رفت.`);
+ const started=checkProtest();updateUI();if(started)protestDialog();
+}
+function austerity(){
+ if(over)return;
+ if(policyTurn===turn){note("این دوره یک تصمیم اقتصادی گرفته‌ای.");return}
+ const c=price(600);if(money<c){note("پول کافی نیست.");return}
+ money-=c;policyTurn=turn;inflation=Math.max(0,inflation-8);log("🏦 بانک مرکزی تورم را مهار کرد.");checkProtest();updateUI();
+}
+function renderPeople(){
+ const [word,col]=mood(satisfaction),t=satTarget(),trend=t>satisfaction+2?"⬆️ رو به بهبود":t<satisfaction-2?"⬇️ رو به افت":"➖ ثابت";
+ const bar=(v,c)=>`<div class="bar"><i style="width:${clamp(v,0,100)}%;background:${c}"></i></div>`;
+ $("peopleBox").innerHTML=`<h4>👥 رضایت مردم: <span style="color:${col}">${fmt(satisfaction)}٪ ${word}</span></h4>${bar(satisfaction,col)}<div class="muted">${trend} • ورزشگاه، بیمارستان و مزرعه رضایت را بالا می‌برند؛ تورم و جنگ پایین.</div>
+  <h4 style="margin-top:8px">📊 تورم: ${fmt(inflation)}٪ <span class="muted">(اعتراض از ۸۰٪)</span></h4>${bar(inflation,inflation>=60?"#ff6a55":"#d9b65a")}
+  ${protest?`<button class="danger" style="width:100%;margin-bottom:5px" onclick="protestDialog()">📢 رسیدگی به اعتراض</button>`:""}
+  <div class="actions" style="margin-top:4px"><button onclick="printMoney()">🖨️ چاپ پول (+${fmt(PRINT)})</button><button onclick="austerity()">🏦 مهار تورم (${fmt(price(600))})</button></div>`;
+}
+/* ---------- هوش مصنوعی کشورها ---------- */
+const STYLES={
+ war:{name:"⚔️ جنگ‌طلب",need:.36,eager:.75,income:1},
+ eco:{name:"💰 اقتصادی",need:.5,eager:.45,income:1.2},
+ def:{name:"🏰 محتاط",need:.56,eager:.35,income:1.05},
+ dip:{name:"🤝 سیاستمدار",need:.48,eager:.5,income:1.08}
+};
+const styleKey=c=>["war","eco","def","dip"][(hash(c.id,4321)*4)|0];
+function adjacency(){
+ const adj=countries.map(()=>new Set());
+ for(let i=0;i<N;i++){const a=countryAt[i];if(a<0)continue;
+  for(const j of [i+1,i+COLS]){const b=countryAt[j];if(b!==undefined&&b>=0&&b!==a){adj[a].add(b);adj[b].add(a)}}}
+ return adj;
+}
+const truce=(a,b)=>!!(a.truce&&a.truce[b.id]>=turn);
+const winChance=(a,d)=>clamp((a/d-.58)/.84,0,1);
+function aiSpend(c,threat,missileNear){
+ const st=styleKey(c),power=armyPower(c),weak=threat>power*1.1;
+ if((weak||st==="def")&&c.def<3&&c.money>350&&Math.random()<.35){c.def++;c.money-=350;c.plan="در حال ساخت استحکامات"}
+ if(missileNear&&c.sam<3&&c.money>400&&Math.random()<.3){c.sam++;c.money-=400}
+ if(!weak&&c.tech<8&&c.money>500&&Math.random()<(st==="eco"?.25:.07)){c.tech++;c.money-=450}
+ if(turn>6&&c.mis<(st==="war"?6:3)&&c.money>450&&Math.random()<(st==="war"?.18:.06)){c.mis++;c.money-=320}
+ /* بخشی از پول پس‌انداز می‌شود مگر در خطر باشد */
+ let budget=c.money*(weak?.8:st==="war"?.65:.35)*(.5+Math.random());
+ for(const [k,part,cost] of [["jet",turn>5?.25:0,360],["tank",.4,150],["inf",1,34]]){
+  const n=Math.floor((k==="inf"?budget:c.money*(weak?.7:.3)*part)/cost),m=Math.max(0,Math.min(n,Math.floor(budget/cost)));
+  c[k]+=m;budget-=m*cost;c.money-=m*cost;
+ }
+}
+function rivalsMove(){
+ let adj=adjacency(),area=areas(),hitPlayer=false,misOnPlayer=false;
+ const land=area.reduce((x,y)=>x+y,0);
+ const living=countries.filter(c=>c.alive&&area[c.id]);
+ const leader=living.reduce((m,c)=>area[c.id]>area[m.id]?c:m,living[0]);
+ const danger=area[leader.id]>land*.12?leader:null; /* قدرتی که همه از او می‌ترسند */
+ for(const c of [...living].sort(()=>Math.random()-.5)){
+  if(c.id===playerId||!c.alive)continue;
+  const st=styleKey(c),S=STYLES[st];
+  c.money+=(30+area[c.id]*.22)*S.income+c.tech*4;
+  const near=[...adj[c.id]].map(i=>countries[i]).filter(t=>t.alive);
+  const hostile=t=>t.id===playerId?!atPeace(c):!truce(c,t);
+  const threat=Math.max(0,...near.filter(hostile).map(armyPower));
+  c.plan="در حال تقویت ارتش";
+  aiSpend(c,threat,near.some(t=>t.mis>0||(t.id===playerId&&me().mis>0)));
+  /* ائتلاف علیه قدرت برتر */
+  if(danger&&c!==danger&&danger.id!==c.id){
+   const friend=near.find(t=>t.id!==playerId&&t!==danger&&!truce(c,t));
+   if(friend&&Math.random()<(st==="dip"?.25:.08)){(c.truce||(c.truce={}))[friend.id]=turn+10;(friend.truce||(friend.truce={}))[c.id]=turn+10;log(`🤝 ${c.name} و ${friend.name} علیه ${danger.name} هم‌پیمان شدند.`)}
+  }
+  if(turn<5)continue;
+  let best=null;
+  for(const t of near){
+   if(!hostile(t))continue;
+   const mine=t.id===playerId;
+   if(mine&&(turn<10||hitPlayer||turn-lastHit<3))continue;
+   /* بخشی از ارتش را برای دفاع نگه می‌دارد */
+   const other=Math.max(0,...near.filter(o=>o!==t&&hostile(o)).map(armyPower));
+   const share=other>armyPower(c)*1.5?.75:other>armyPower(c)?.85:.95;
+   const {a,d}=strengths(c,t,forces(c,share),false),p=winChance(a,d);
+   let need=S.need;
+   if(t===danger)need-=.1;
+   if(!mine)need-=.16;
+   if(mine){need+=.04;const r=rel(c);if(r>30&&t!==danger)continue;if(r<-30)need-=.08}
+   if(p<need)continue;
+   const value=p*(1+Math.min(area[t.id],1500)/1500)+(t===danger?.4:0)+(mine&&rel(c)<0?.2:0);
+   if(!best||value>best.value)best={t,share,value,mine};
+  }
+  /* موشک: برای نرم کردن هدف، یا تلافی */
+  const aim=best?best.t:near.find(t=>hostile(t)&&t===danger);
+  if(aim&&turn>=10&&c.mis>0&&Math.random()<S.eager*.35&&(aim.id!==playerId||(turn>=10&&!misOnPlayer))){
+   const mine=aim.id===playerId;if(mine){misOnPlayer=true;weary+=4}
+   const r=salvo(c,aim,Math.min(c.mis,mine?3:4));
+   if(mine)log(`🚨 موشک‌باران ${c.name}: ${fmt(r.hit)} اصابت، ${fmt(r.stopped)} رهگیری.${r.wrecked.length?" ویران شد: "+r.wrecked.join("، "):""}`);
+  }
+  if(!best)continue;
+  c.plan=`چشم به ${best.t.name} دارد`;
+  if(Math.random()>S.eager)continue;
+  const {t,mine}=best,r=battle(c,t,forces(c,best.share),false);
+  if(mine){hitPlayer=true;lastHit=turn;weary+=r.win?9:3;log(r.win?`🚨 ${c.name} حمله کرد و ${fmt(r.taken)} منطقه گرفت!`:`🛡️ حمله ${c.name} دفع شد.`)}
+  else if(r.win&&!t.alive)log(`🌐 ${c.name}، ${t.name} را تصرف کرد.`);
+  if(r.win){adj=adjacency();area=areas()}
+ }
+}
+function nextTurn(){
+ if(over){note("بازی تمام شده است.");return}
+ turn++;attacksLeft=2;misUsed=false;
+ const e=economy(),unpaid=money+e.income<0;money=Math.max(0,money+e.income);diploTurn();
+ if(unpaid){satisfaction=clamp(satisfaction-12,0,100);log("💸 خزانه خالی است و حقوق کارکنان کامل پرداخت نشد!")}
+ population+=Math.floor(population*.006)+Math.round(levels("city")*300);
+ me().inf+=Math.round(levels("barracks")*4);peopleTurn();
+ progress+=levels("research");while(progress>=3){progress-=3;me().tech++;log("🔬 سطح فناوری بالا رفت.")}
+ inflation=clamp(inflation+Math.max(0,e.income/12000-.1)-levels("bank")*.6,0,100);
+ log(`📅 دوره ${fmt(turn)}: تراز ${e.income<0?"منفی ":""}${fmt(Math.abs(e.income))} سکه`);
+ rivalsMove();const uprising=checkProtest();record();paintPolitical();updateUI();
+ if(targetId!==null)showTarget(targetId);
+ checkEnd();if(uprising&&!over)protestDialog();else maybeOffer();
+}
+function record(){history.push({m:money,a:armyPower(me()),t:areas()[playerId]});if(history.length>60)history.shift()}
+/* ---------- نمایش و کنترل ---------- */
+const canvas=$("map"),ctx=canvas.getContext("2d");
+let zoom=.4,viewX=0,viewY=0,toastTimer;
+const cw=()=>canvas.clientWidth,ch=()=>canvas.clientHeight;
+const isMobile=()=>matchMedia("(max-width:800px)").matches;
+function note(s){const t=$("toast");t.textContent=s;t.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display="none",2800)}
+function log(s){news.unshift(s);news.length=Math.min(news.length,40);$("log").innerHTML=news.map(x=>`<div>${x}</div>`).join("")}
+const safe=s=>s.replace(/[<>&"']/g,"");
+function showModal(title,html,actions){
+ $("modalTitle").textContent=title;$("modalContent").innerHTML=html;const a=$("modalActions");a.innerHTML="";
+ for(const x of actions){const b=document.createElement("button");b.textContent=x.text;b.className=x.cls||"";b.onclick=x.fn;a.appendChild(b)}
+ $("modal").style.display="flex";
+}
+const closeModal=()=>$("modal").style.display="none";
+const cellXY=i=>[(i%COLS+.5)*CELL,((i/COLS|0)+.5)*CELL];
+const minZoom=()=>Math.max(cw()/W,ch()/H);
+function limitView(){
+ viewX=clamp(viewX,0,Math.max(0,W-cw()/zoom));viewY=clamp(viewY,0,Math.max(0,H-ch()/zoom));
+}
+function resize(){const d=Math.min(devicePixelRatio||1,2),w=Math.round(cw()*d),h=Math.round(ch()*d);
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;zoom=Math.max(zoom,minZoom());limitView()}}
+new ResizeObserver(resize).observe(canvas);
+
+function render(now){
+ requestAnimationFrame(render);
+ resize();if(!terrain||!canvas.width)return;
+ const dpr=canvas.width/cw();
+ ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#12446c";ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.setTransform(dpr*zoom,0,0,dpr*zoom,-viewX*dpr*zoom,-viewY*dpr*zoom);
+ ctx.imageSmoothingEnabled=true;
+ ctx.drawImage(terrain,0,0,W,H);ctx.drawImage(political,0,0,W,H);
+ const vis=(x,y)=>x>viewX-80&&y>viewY-80&&x<viewX+cw()/zoom+80&&y<viewY+ch()/zoom+80;
+ const t=now/1000;
+ drawShips(t);
+ drawCities(now,vis);
+ for(const b of buildings)if(b.slot===undefined){const [x,y]=cellXY(b.i);if(!vis(x,y))continue;if(zoom<.55){drawAt(b.type,x,y,20/zoom)}else drawBuilding(b,t)}
+ drawCaravans(t);drawPlots();drawLabels();
+ const size=Math.max(46,22/zoom);
+ if(targetId!==null&&countries[targetId].alive){const [x,y]=cellXY(countries[targetId].capital);
+  ctx.strokeStyle="#ff6a55";ctx.lineWidth=3/zoom;ctx.beginPath();ctx.arc(x,y,size*(.6+Math.sin(t*5)*.06),0,7);ctx.stroke()}
+ /* انیمیشن حمله */
+ effects=effects.filter(e=>now-e.t<2600);
+ for(const e of effects){
+  if(now<e.t)continue;
+  if(e.kind==="mis"){drawMissile(e,(now-e.t)/2600);continue}
+  const p=(now-e.t)/2600,[ax,ay]=cellXY(e.from),[bx,by]=cellXY(e.to),mx=(ax+bx)/2,my=(ay+by)/2-Math.hypot(bx-ax,by-ay)*.3;
+  const pt=q=>[(1-q)**2*ax+2*(1-q)*q*mx+q*q*bx,(1-q)**2*ay+2*(1-q)*q*my+q*q*by];
+  ctx.strokeStyle=e.col;ctx.lineWidth=3/zoom;ctx.setLineDash([12/zoom,8/zoom]);ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(mx,my,bx,by);ctx.stroke();ctx.setLineDash([]);
+  const q=Math.min(1,p*1.7),[x,y]=pt(q),[nx,ny]=pt(Math.min(1.01,q+.01));
+  if(q<1)for(const off of [0,-.07,-.13]){const [px,py]=pt(Math.max(0,q+off));plane(ctx,px,py,Math.atan2(ny-y,nx-x),1.4/zoom,e.col)}
+  else{const k=(p-.588)/.412;for(let j=0;j<6;j++){const a=j*2.1,r=(j?26:0)/zoom;
+    ctx.fillStyle=`rgba(255,${200-j*25},60,${1-k})`;ctx.beginPath();ctx.arc(bx+Math.cos(a)*r,by+Math.sin(a)*r,(8+k*24)/zoom,0,7);ctx.fill()}}
+ }
+}
+function drawMissile(e,p){
+ const [ax,ay]=cellXY(e.from),[cx0,cy0]=cellXY(e.to),bx=cx0+e.jx,by=cy0+e.jy,mx=(ax+bx)/2,my=(ay+by)/2-Math.hypot(bx-ax,by-ay)*.45-80;
+ const pt=q=>[(1-q)**2*ax+2*(1-q)*q*mx+q*q*bx,(1-q)**2*ay+2*(1-q)*q*my+q*q*by];
+ const end=e.stop?.78:1,q=Math.min(end,p/.65*end),u=1/zoom;
+ if(p<.65){
+  for(let k=14;k>0;k--){const [x,y]=pt(Math.max(0,q-k*.018));ctx.fillStyle=`rgba(225,230,235,${.5*(1-k/15)})`;ctx.beginPath();ctx.arc(x,y,(2+k*.5)*u,0,7);ctx.fill()}
+  const [x,y]=pt(q),[nx,ny]=pt(q+.01);
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(ny-y,nx-x));ctx.scale(u*1.3,u*1.3);
+  poly(ctx,[[12,0],[6,-3],[-9,-3],[-12,-7],[-12,7],[-9,3],[6,3]],"#fff");poly(ctx,[[12,0],[6,-3],[6,3]],"#e0402c");poly(ctx,[[-12,-2],[-22,0],[-12,2]],"#ffb02e");ctx.restore();
+  /* موشک رهگیر از سمت هدف بالا می‌رود */
+  if(e.stop&&p>.35){const s=(p-.35)/.3,[hx,hy]=pt(end),x0=bx+30,y0=by+20;
+   ctx.strokeStyle="#7ff0ff";ctx.lineWidth=2.5*u;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0+(hx-x0)*s,y0+(hy-y0)*s);ctx.stroke()}
+ }else{
+  const k=(p-.65)/.35,[x,y]=pt(end);
+  for(let j=0;j<7;j++){const a=j*.9,r=(j?8+k*30:0)*u;ctx.fillStyle=e.stop?`rgba(150,240,255,${1-k})`:`rgba(255,${210-j*25},50,${1-k})`;
+   ctx.beginPath();ctx.arc(x+Math.cos(a)*r,y+Math.sin(a)*r,(e.stop?5:10+k*18)*u,0,7);ctx.fill()}
+ }
+}
+function zoomAt(factor,cx,cy){
+ const r=canvas.getBoundingClientRect(),px=(cx-r.left)/zoom+viewX,py=(cy-r.top)/zoom+viewY;
+ zoom=clamp(zoom*factor,minZoom(),5);viewX=px-(cx-r.left)/zoom;viewY=py-(cy-r.top)/zoom;limitView();
+}
+function zoomCenter(f){const r=canvas.getBoundingClientRect();zoomAt(f,r.left+r.width/2,r.top+r.height/2)}
+function focusCountry(id){const [x,y]=cellXY(countries[id].capital);zoom=clamp(isMobile()?1.4:2,minZoom(),5);viewX=x-cw()/zoom/2;viewY=y-ch()/zoom/2;limitView()}
+function worldView(){zoom=minZoom();viewX=(W-cw()/zoom)/2;viewY=(H-ch()/zoom)/2;limitView()}
+
+const pointers=new Map();let moved=false,last=null;
+const gesture=()=>{const p=[...pointers.values()];return p.length>1?{x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2,d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}:{x:p[0].x,y:p[0].y,d:0}};
+canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture(e.pointerId);if(!pointers.size)moved=false;else moved=true;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY});last=gesture()});
+canvas.addEventListener("pointermove",e=>{
+ const p=pointers.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;
+ if(Math.hypot(p.x-p.sx,p.y-p.sy)>8)moved=true;
+ if(!moved)return;
+ const g=gesture();if(g.d&&last.d)zoomAt(g.d/last.d,g.x,g.y);
+ viewX-=(g.x-last.x)/zoom;viewY-=(g.y-last.y)/zoom;limitView();last=g;
+});
+function release(e){if(!pointers.delete(e.pointerId))return;if(pointers.size)last=gesture();else if(!moved&&e.type==="pointerup")mapClick(e.clientX,e.clientY)}
+canvas.addEventListener("pointerup",release);canvas.addEventListener("pointercancel",release);
+canvas.addEventListener("wheel",e=>{e.preventDefault();zoomAt(e.deltaY<0?1.18:.85,e.clientX,e.clientY)},{passive:false});
+
+function mapClick(sx,sy){
+ const r=canvas.getBoundingClientRect(),x=(sx-r.left)/zoom+viewX,y=(sy-r.top)/zoom+viewY;
+ const gx=x/CELL|0,gy=y/CELL|0,i=gy*COLS+gx,id=countryAt[i];
+ if(isMobile())mobileTab("map");
+ if(gx<0||gy<0||gx>=COLS||gy>=ROWS||id===undefined||id<0){note("اینجا دریاست.");closeTarget();return}
+ if(selectedBuild){tryPlace(x,y,i);return}
+ if(id===playerId){closeTarget();
+  const b=buildings.find(b=>{const [a,c]=posOf(b);return Math.hypot(a-x,c-y)<24}),p=plotAt(x,y);
+  let c=p?p.c:cities.findIndex(ci=>{if(ownerOf(ci)!==playerId)return false;const [a,d]=cellXY(ci.i);return Math.abs(x-a)<90&&ci.box&&Math.abs(y-ci.box[1]-18)<18});
+  if(b&&b.owner===playerId){showBuilding(b);return}
+  if(c>=0&&ownerOf(cities[c])===playerId){showCity(c);return}
+  note("خاک کشور تو");return}
+ showTarget(id);
+}
+function showTarget(id){
+ const t=countries[id];if(!t.alive||id===playerId){closeTarget();return}
+ targetId=id;const how=reach(id),{a,d}=strengths(me(),t,forces(me(),1),how==="sea"),p=odds(a,d);
+ $("target").innerHTML=`<b style="color:#ffe08b">${t.name}</b> <span class="muted">${how==="land"?"همسایه":how==="sea"?"از راه دریا":"خارج از دسترس"}</span><br>
+  🪖 ${fmt(t.inf)} &nbsp; 🛡️ ${fmt(t.tank)} &nbsp; ✈️ ${fmt(t.jet)}<br>🗺️ ${fmt(areas()[id])} منطقه • 🔬 ${fmt(t.tech)} • 🏰 ${fmt(t.def)}<br>
+  شانس پیروزی با کل ارتش: <b class="${p>55?"good":"bad"}">${how?fmt(p)+"٪":"—"}</b>
+  📡 پدافند: ${fmt(t.sam)} • 🚀 موشک: ${fmt(t.mis)}<br>🧠 ${STYLES[styleKey(t)].name}${t.plan?" • "+t.plan:""}
+  <div class="actions" style="margin-top:6px"><button class="danger" ${misUsed?"disabled":""} onclick="missileDialog(${id})">🚀 موشک</button><button class="danger" ${how&&attacksLeft?"":"disabled"} onclick="attackDialog(${id})">⚔️ حمله (${fmt(attacksLeft)})</button><button class="primary" onclick="diploDialog(${id})">🤝 مذاکره</button><button onclick="closeTarget()">بستن</button></div>`;
+ $("target").style.display="block";
+}
+function closeTarget(){targetId=null;$("target").style.display="none"}
+function goTo(id){if(isMobile())mobileTab("map");focusCountry(id);showTarget(id)}
+
+function chooseBuild(k){
+ selectedBuild=selectedBuild===k?null:k;closeTarget();updateUI();
+ if(selectedBuild){if(zoom<1.2)focusCountry(playerId);if(isMobile())mobileTab("map");
+  note(k==="newcity"?"روی یک زمین خالی در خاک خودت بزن تا شهر تازه ساخته شود.":k==="port"?"بندر: روی ساحل خاک خودت بزن.":OUTSIDE.includes(k)?`${TYPES[k].name}: داخل شهر یا روی زمین خالی خاک خودت بزن.`:`${TYPES[k].name}: روی زمین سبز داخل شهرت بزن.`)}
+}
+function tryPlace(x,y,i){
+ if(selectedBuild==="newcity"){foundCity(x,y);return}
+ const k=selectedBuild,t=TYPES[k],cost=price(t.cost);let b={type:k,owner:playerId,until:Date.now()+BUILD_SEC*1000};
+ if(k==="port"){
+  if(countryAt[i]!==playerId||!isCoastCell(i)){note("بندر باید روی ساحل خاک خودت باشد.");return}
+  if(buildings.some(o=>{const [a,c]=posOf(o);return Math.hypot(a-x,c-y)<40})){note("اینجا جا نیست.");return}
+  b.i=i;
+ }else{
+  const p=plotAt(x,y);
+  if(p){
+   if(ownerOf(cities[p.c])!==playerId){note("این شهر مال تو نیست.");return}
+   if(!freeSlot(p.c,p.k)){note("این زمین خالی نیست.");return}
+   Object.assign(b,{c:p.c,slot:p.k,i:cities[p.c].i});
+  }else{
+   if(!OUTSIDE.includes(k)){note("بیرون شهر فقط پادگان و سیلوی موشکی ساخته می‌شود.");return}
+   if(countryAt[i]!==playerId){note("فقط در خاک خودت می‌توانی بسازی.");return}
+   const [cx,cy]=cellXY(i);
+   if(buildings.some(o=>{const [a,c]=posOf(o);return Math.hypot(a-cx,c-cy)<55})||plotAt(cx,cy-PH/2)||plotAt(cx,cy+PH/2)){note("خیلی نزدیک شهر یا ساختمان دیگر است.");return}
+   b.i=i;
+  }
+ }
+ if(money<cost){note("پول کافی نیست.");return}
+ money-=cost;buildings.push(b);log(`🏗️ ساخت ${t.name} آغاز شد.`);updateUI();
+}
+function upgradeBuilding(n){
+ const b=buildings[n];if(over||!b||b.owner!==playerId||!finished(b)||lvl(b)>=MAXLV)return;
+ const cost=upCost(b);if(money<cost){note("پول کافی نیست.");return}
+ money-=cost;b.lvl=lvl(b)+1;b.until=Date.now()+BUILD_SEC*1000;b.upgrading=true;
+ log(`🔧 ارتقای ${TYPES[b.type].name} به سطح ${fmt(b.lvl)} آغاز شد.`);updateUI();if($("target").style.display==="block")showBuilding(b);
+}
+const sign_=v=>(v<0?"−":"+")+fmt(Math.abs(v));
+const placeName=b=>b.slot===undefined?"بیرون شهر":"شهر "+cities[b.c].name;
+function buildingInfo(b){
+ const l=lvl(b),g=grossOf(b),w=salaryOf(b),en=energyOf(b);
+ let h=`👷 ${fmt(staffOf(b))} کارمند<br>💰 درآمد: <b class="good">${fmt(g)}</b> • 🧾 حقوق: <b class="bad">${fmt(w)}</b> • سود ماهانه: <b class="${g-w<0?"bad":"good"}">${sign_(g-w)}</b><br>⚡ انرژی: ${sign_(en)} • ${TYPES[b.type].desc}`;
+ if(l<MAXLV)h+=`<br><span class="muted">سطح ${fmt(l+1)}: سود ${sign_(grossOf(b,l+1)-salaryOf(b,l+1))} • انرژی ${sign_(energyOf(b,l+1))}</span>`;
+ return h;
+}
+const upButton=b=>{const n=buildings.indexOf(b);return !finished(b)?`<button disabled>⏳ در حال ساخت</button>`:lvl(b)>=MAXLV?`<button disabled>⭐ حداکثر سطح</button>`:`<button class="primary" onclick="upgradeBuilding(${n})">⬆️ ارتقا (${fmt(upCost(b))})</button>`};
+function showBuilding(b){
+ targetId=null;
+ $("target").innerHTML=`<b style="color:#ffe08b">${TYPES[b.type].name} • سطح ${fmt(lvl(b))}</b> <span class="muted">${placeName(b)}</span><br>${finished(b)?"":"⏳ تا پایان کار درآمدی ندارد.<br>"}${buildingInfo(b)}
+  <div class="actions" style="margin-top:6px">${upButton(b)}${b.slot===undefined?"":`<button onclick="showCity(${b.c})">🏙️ شهر</button>`}<button onclick="closeTarget()">بستن</button></div>`;
+ $("target").style.display="block";
+}
+function setWage(k){wageLevel=k;updateUI()}
+function renderPlaces(){
+ const own=myBuildings(),done=own.filter(finished),g=done.reduce((s,b)=>s+grossOf(b),0),w=done.reduce((s,b)=>s+salaryOf(b),0);
+ $("placesBox").innerHTML=`<h4>🧾 حقوق و درآمد ماهانه</h4><div class="muted">👷 ${fmt(done.reduce((s,b)=>s+staffOf(b),0))} کارمند<br>درآمد مکان‌ها: <b class="good">${fmt(g)}</b> • حقوق: <b class="bad">${fmt(w)}</b></div>
+  <div class="muted" style="margin-top:6px">سطح حقوق (کم: نارضایتی و کار ضعیف‌تر، زیاد: رضایت و بازده بیشتر)</div>
+  <div class="actions" style="margin:4px 0 8px">${Object.entries(WAGES).map(([k,v])=>`<button class="${k===wageLevel?"primary":""}" onclick="setWage('${k}')">${v.name}</button>`).join("")}</div>
+  ${own.map(b=>{const net=finished(b)?grossOf(b)-salaryOf(b):0;return `<div class="stat" style="align-items:center;gap:4px"><span>${TYPES[b.type].name} ${"★".repeat(lvl(b))}<br><span class="muted">${placeName(b)}</span> <b class="${net<0?"bad":"good"}">${sign_(net)}</b></span>${upButton(b)}</div>`}).join("")||'<div class="muted">هنوز ساختمانی نداری.</div>'}`;
+}
+function showSection(s){
+ for(const n of ["build","army","intel","diplo"])$("sec-"+n).hidden=n!==s;
+ document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.sec===s));
+ if(s==="intel")drawChart();
+}
+function mobileTab(tab){
+ $("leftPanel").classList.toggle("open",tab==="country");
+ $("rightPanel").classList.toggle("open",["build","army","intel","diplo"].includes(tab));
+ if(["build","army","intel","diplo"].includes(tab)){closeTarget();showSection(tab)}
+ document.querySelectorAll("#mobileNav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+}
+function updateUI(){
+ const e=economy(),c=me(),area=areas();
+ $("stopBuild").style.display=selectedBuild?"block":"none";
+ $("countryName").textContent=c.name;
+ $("topStats").innerHTML=`<span>💰 <b>${fmt(money)}</b></span><span>📈 <b class="${e.income<0?"bad":""}">${e.income<0?"−":"+"}${fmt(Math.abs(e.income))}</b></span><span>⚔️ <b>${fmt(armyPower(c))}</b></span><span>${protest?"📢":mood(satisfaction)[0].split(" ")[0]} <b>${fmt(satisfaction)}٪</b></span><span>📅 <b>${fmt(turn)}</b></span>`;
+ const row=(k,v,cls="")=>`<div class="stat"><span>${k}</span><b class="${cls}">${v}</b></div>`;
+ $("stats").innerHTML=row("👥 جمعیت",fmt(population))+row("🗺️ قلمرو",fmt(e.area))+row("⚡ انرژی",(e.energy<0?"کمبود ":"")+fmt(Math.abs(e.energy)),e.energy<0?"bad":"")+row("🔬 فناوری",fmt(c.tech))+row("🏰 دفاع","+"+fmt(levels("defense")*25)+"٪")+row("🧾 هزینه ارتش",fmt(e.upkeep))+row("👷 حقوق کارکنان",fmt(e.salaries))+row("📊 تورم",inflation.toFixed(1)+"٪");
+ document.querySelectorAll(".buildBtn").forEach(b=>{const k=b.dataset.k;if(k==="newcity"){b.classList.toggle("sel",selectedBuild===k);b.querySelector("small").textContent=fmt(price(FOUND_COST))+" سکه";return}b.classList.toggle("sel",k===selectedBuild);b.querySelector("small").textContent=fmt(price(TYPES[k].cost))+" سکه • "+fmt(buildings.filter(x=>x.owner===playerId&&x.type===k).length)+" تا"});
+ $("placeStatus").textContent=selectedBuild?`انتخاب: ${selectedBuild==="newcity"?"شهر جدید":TYPES[selectedBuild].name}. روی نقشه بزن (دوباره بزن تا لغو شود).`:"یک ساختمان انتخاب کن و داخل شهرت بساز. کمبود انرژی ۳۰٪ از درآمد کم می‌کند.";
+ $("armyBox").innerHTML=Object.entries(UNITS).map(([k,u])=>`<div class="card"><b>${u.icon} ${u.name}: ${fmt(c[k])}</b><div class="muted">قدرت ${fmt(u.power)} • قیمت ${fmt(price(u.cost))}${k==="tank"?" • نیاز به کارخانه":k==="jet"?" • نیاز به فرودگاه":""}</div>
+  <div class="actions" style="margin-top:5px"><button onclick="recruit('${k}',1)">+۱</button><button onclick="recruit('${k}',5)">+۵</button><button onclick="recruit('${k}',20)">+۲۰</button></div></div>`).join("")+
+  `<div class="card"><b>🚀 موشک: ${fmt(c.mis)}</b><div class="muted">قیمت ${fmt(price(MISSILE))} • نیاز به پایگاه موشکی • 📡 پدافند تو: ${fmt(levels("sam"))} (رهگیری ${fmt(interceptChance(c)*100)}٪)</div><div class="actions" style="margin-top:5px"><button onclick="buyMissile(1)">+۱</button><button onclick="buyMissile(5)">+۵</button></div></div>`+
+  `<div class="card muted">حمله‌های باقی‌مانده این دوره: ${fmt(attacksLeft)}<br>برای حمله، روی کشور دیگر در نقشه بزن.</div>`;
+ const live=countries.filter(x=>x.alive&&area[x.id]),score=x=>armyPower(x)*2+area[x.id]+x.tech*30;
+ const sorted=[...live].sort((a,b)=>score(b)-score(a)),max=score(sorted[0]||c)||1,mine=sorted.indexOf(c)+1;
+ const top=sorted.slice(0,6);if(mine>6)top.push(c);
+ $("rank").innerHTML=top.map(x=>`<div class="muted">${fmt(sorted.indexOf(x)+1)}. ${x.name} — ${fmt(score(x))}</div><div class="bar"><i style="width:${score(x)/max*100}%;background:hsl(${x.hue},70%,55%)"></i></div>`).join("");
+ const near=[...neighbors(playerId)].map(i=>countries[i]).filter(x=>x.alive);
+ const chance=x=>{const s=strengths(c,x,forces(c,1),reach(x.id)==="sea");return odds(s.a,s.d)};
+ const opts=near.map(x=>[x,chance(x)]).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ $("targets").innerHTML=opts.map(([x,p])=>`<div class="stat"><button onclick="goTo(${x.id})">${x.name}</button><b class="${p>55?"good":"bad"}">${fmt(p)}٪</b></div>`).join("")||'<div class="muted">همسایه زمینی نداری؛ بندر بساز.</div>';
+ const tips=[];
+ if(e.energy<0)tips.push("⚡ کمبود انرژی داری؛ نیروگاه بساز.");
+ if(e.income<0)tips.push("💸 درآمدت منفی است؛ کارخانه یا بانک بساز.");
+ const threat=near.filter(x=>armyPower(x)>armyPower(c)*1.4).sort((a,b)=>armyPower(b)-armyPower(a))[0];
+ if(threat)tips.push(`🚨 ${threat.name} ارتش قوی‌تری دارد؛ نیرو و مرکز دفاعی اضافه کن.`);
+ if(opts[0]&&opts[0][1]>70)tips.push(`🎯 ${opts[0][0].name} هدف ضعیفی است (${fmt(opts[0][1])}٪).`);
+ if(!count("sam")&&near.some(x=>x.mis>0))tips.push("📡 همسایه‌ات موشک دارد؛ پدافند بساز.");
+ if(inflation>10)tips.push("📊 تورم بالاست و قیمت‌ها گران شده؛ بانک بساز.");
+ if(!count("barracks"))tips.push("🪖 پادگان هر دوره سرباز رایگان می‌دهد.");
+ $("advice").innerHTML=tips.join("<br>")||"اوضاع پایدار است. اقتصاد و ارتش را با هم رشد بده.";
+ renderDiplo();renderPeople();renderPlaces();
+ if(!$("sec-intel").hidden)drawChart();
+}
+function drawChart(){
+ const cv=$("chart"),w=cv.clientWidth,h=cv.clientHeight,d=devicePixelRatio||1;if(!w)return;
+ cv.width=w*d;cv.height=h*d;const c=cv.getContext("2d");c.scale(d,d);
+ c.strokeStyle="#2a405c";for(let i=0;i<4;i++){const y=5+i*(h-10)/3;c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}
+ for(const [k,col] of [["m","#ffd166"],["a","#ff7b6b"],["t","#6ee7a0"]]){
+  const max=Math.max(1,...history.map(p=>p[k]));c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2;c.beginPath();
+  history.forEach((p,i)=>{const x=3+(w-6)*(history.length>1?i/(history.length-1):0),y=h-5-(h-10)*p[k]/max;i?c.lineTo(x,y):c.moveTo(x,y);c.fillRect(x-1.5,y-1.5,3,3)});c.stroke();
+ }
+}
+function makeMenu(){
+ {const b=document.createElement("button");b.className="buildBtn";b.dataset.k="newcity";
+  const cv=document.createElement("canvas");cv.width=cv.height=200;cv.getContext("2d").drawImage(sprite("forum"),0,0);
+  b.append(cv,"شهر جدید",document.createElement("br"),document.createElement("small"));b.onclick=()=>chooseBuild("newcity");$("buildMenu").appendChild(b)}
+ for(const [k,t] of Object.entries(TYPES)){
+  const b=document.createElement("button");b.className="buildBtn";b.dataset.k=k;
+  const cv=document.createElement("canvas");cv.width=cv.height=200;cv.getContext("2d").drawImage(sprite(k),0,0);
+  b.append(cv,t.name,document.createElement("br"),document.createElement("small"));b.title=t.desc;
+  b.append(Object.assign(document.createElement("div"),{className:"muted",textContent:t.desc}));
+  b.onclick=()=>chooseBuild(k);$("buildMenu").appendChild(b);
+ }
+}
+
+/* ---------- شروع، ذخیره ---------- */
+function makeWorld(seed){worldSeed=seed;for(const k in sprites)delete sprites[k];buildTerrain();assignCountries();makeCities();decorateWorld();makeShips()}
+function startGame(name){
+ makeWorld(Math.random()*1e9|0);
+ me().name=name;buildings=[];money=2000;population=35000;turn=1;inflation=2;attacksLeft=2;progress=0;
+ history=[];news=[];effects=[];over=false;misUsed=false;satisfaction=65;weary=0;protest=false;quiet=0;policyTurn=0;lastHit=0;wageLevel="mid";selectedBuild=null;closeTarget();
+ const own=cities.map((ci,c)=>c).filter(c=>ownerOf(cities[c])===playerId);
+ const put=(type,n)=>{const c=own[n%own.length],k=[3,5,1,7,0,2,6,8].find(k=>freeSlot(c,k));if(k!==undefined)buildings.push({type,c,slot:k,i:cities[c].i,owner:playerId})};
+ put("factory",0);put("barracks",0);put("city",0);put("city",1);put("farm",1);
+ paintPolitical();record();log("🏳️ کشور تأسیس شد.");updateUI();focusCountry(playerId);
+}
+function newGame(){
+ const first=!countries.length;
+ showModal("🌍 WORLD DOMINION",`نام کشورت:<input type="text" id="newName" maxlength="25" value="آرمانیا">
+  نام پایتخت:<input type="text" id="capName" maxlength="20" placeholder="خالی = انتخاب خودکار">
+  <div class="muted">هدف: تسخیر بیش از نیمی از جهان.<br>تا دوره ۸ کسی به تو حمله نمی‌کند.</div>`,
+  [{text:"شروع",cls:"primary",fn:()=>{const n=safe($("newName").value.trim())||"آرمانیا";const cap=safe($("capName").value.trim());closeModal();startGame(n);if(cap){const ci=cities.find(c=>c.i===me().capital);if(ci)ci.name=cap}}},
+   ...(first?[]:[{text:"انصراف",fn:closeModal}])]);
+}
+const KEY="WD6";
+function saveGame(){
+ if(!countries.length)return;
+ const runs=[];for(let i=0;i<N;){let j=i;while(j<N&&countryAt[j]===countryAt[i])j++;runs.push(countryAt[i],j-i);i=j}
+ try{localStorage.setItem(KEY,JSON.stringify({cities,worldSeed,runs,countries,buildings,turn,money,population,inflation,attacksLeft,progress,history,news,over,misUsed,satisfaction,weary,protest,quiet,policyTurn,wageLevel}));note("بازی ذخیره شد.")}
+ catch(e){note("مرورگر اجازه ذخیره نداد.")}
+}
+function loadGame(){
+ try{
+  const d=JSON.parse(localStorage.getItem(KEY));if(!d){note("ذخیره‌ای وجود ندارد.");return}
+  makeWorld(d.worldSeed);
+  let i=0;for(let k=0;k<d.runs.length;k+=2){countryAt.fill(d.runs[k],i,i+d.runs[k+1]);i+=d.runs[k+1]}
+  ({countries,buildings,turn,money,population,inflation,attacksLeft,progress,history,news,over,misUsed}=d);
+  cities=d.cities;({satisfaction=65,weary=0,protest=false,quiet=0,policyTurn=0,wageLevel="mid"}=d);selectedBuild=null;effects=[];closeTarget();closeModal();paintPolitical();$("log").innerHTML=news.map(x=>`<div>${x}</div>`).join("");
+  updateUI();focusCountry(playerId);note("بازی بارگذاری شد.");
+ }catch(e){note("بارگذاری ناموفق بود.")}
+}
+/* ---------- سبک دنیای باستان ---------- */
+const hip=(c,x,y,w,h,wall,rise)=>{ /* خانه با دیوار کرم و سقف سفالی */
+ box(c,x,y,w,w,h,wall||["#f3e2bd","#dcc292","#b99a6a"]);
+ const r=rise||w*.75,L=[x-w-2,y-h],B=[x,y+w/2+1-h],R=[x+w+2,y-h],T=[x,y-w/2-1-h],P=[x,y-h-r];
+ poly(c,[L,T,P],"#d8774a");poly(c,[T,R,P],"#c4633a");poly(c,[L,B,P],"#c9603a");poly(c,[B,R,P],"#9c4127");
+ c.fillStyle="#6b4324";c.fillRect(x-w*.55,y-h*.35,w*.24,h*.55);c.fillRect(x+w*.35,y-h*.4,w*.2,h*.35)};
+function temple(c,x,y,w){ /* معبد ستون‌دار */
+ box(c,x,y,w,w,w*.22,["#e9e1cf","#cfc4aa","#aa9d80"]);const b=y-w*.22,h=w*.75;
+ box(c,x,b,w*.72,w*.72,h,["#b9a47e","#a18b66","#85714f"]);
+ for(const [ax,ay,bx,by] of [[-w*.82,0,0,w*.41],[0,w*.41,w*.82,0]])for(let i=0;i<=4;i++){const px=x+ax+(bx-ax)*i/4,py=b+ay+(by-ay)*i/4;c.fillStyle="#fbf6e8";c.fillRect(px-w*.05,py-h,w*.1,h);c.fillStyle="#cbbf9f";c.fillRect(px+w*.01,py-h,w*.04,h)}
+ const Y=b-h,L=[x-w*.95,Y],B=[x,Y+w*.48],R=[x+w*.95,Y],T=[x,Y-w*.48],A=[x-w*.47,Y-w*.25],Z=[x+w*.47,Y-w*.73];
+ poly(c,[L,T,R,B],"#e9e1cf");poly(c,[L,A,Z,T],"#d8774a");poly(c,[L,B,[x+w*.47,Y-w*.01],A],"#c9603a");
+ poly(c,[A,[x+w*.47,Y-w*.01],R,Z],"#b4512f");poly(c,[B,R,[x+w*.47,Y-w*.01]],"#f6eed8")}
+const cypress=(c,x,y,s)=>{shadow(c,x+3*s,y+1,6*s,2.5*s);c.fillStyle="#274f2a";c.beginPath();c.ellipse(x,y-12*s,4.5*s,13*s,0,0,7);c.fill();c.fillStyle="#3d6e36";c.beginPath();c.ellipse(x-1.5*s,y-14*s,2.2*s,9*s,0,0,7);c.fill()};
+const wallRing=(c,rx)=>{const ry=rx*.52,P=[[100,138-ry],[100+rx,138],[100,138+ry],[100-rx,138]];
+ for(const [i,j] of [[3,0],[0,1],[3,2],[2,1]]){const a=P[i],b=P[j];poly(c,[a,b,[b[0],b[1]-13],[a[0],a[1]-13]],i===3&&j===2?"#cdbd98":"#b7a680");c.strokeStyle="#e8dcbc";c.lineWidth=5;c.setLineDash([6,5]);c.beginPath();c.moveTo(a[0],a[1]-14);c.lineTo(b[0],b[1]-14);c.stroke();c.setLineDash([])}
+ for(const [x,y] of P){cylinder(c,x,y,9,26,"#e4d6b2","#b7a680");poly(c,[[x-11,y-26],[x,y-42],[x+11,y-26]],"#c4633a")}};
+Object.assign(DRAW,{
+ city(c){pad(c,"");box(c,100,0,0,0,0,["#0000","#0000","#0000"]);
+  hip(c,100,104,19,22);hip(c,62,126,17,20);hip(c,140,124,17,24);temple(c,100,142,27);hip(c,58,154,15,16);hip(c,144,154,15,18);hip(c,100,178,14,15);cypress(c,34,142,1.3);cypress(c,168,140,1.3);cypress(c,76,174,1)},
+ capital(c){pad(c,"");hip(c,62,122,17,24);hip(c,140,122,17,24);temple(c,100,128,40);hip(c,60,156,15,18);hip(c,140,156,15,18);cypress(c,100,180,1.2);wallRing(c,88);
+  c.fillStyle="#5a3a1c";c.fillRect(99,14,3,30);poly(c,[[102,15],[130,22],[102,31]],"#b5262a")},
+ factory(c){pad(c,"");cylinder(c,140,112,8,66,"#333","#9c5b3a");cylinder(c,160,124,8,54,"#333","#b39a78");hip(c,94,140,42,30);hip(c,150,154,17,18);for(const [x,y] of [[46,150],[60,160],[76,168]])cylinder(c,x,y,7,14,"#d99a62","#a86434")},
+ bank(c){pad(c,"");temple(c,100,146,54);c.fillStyle="#f2b632";for(let i=0;i<3;i++){c.beginPath();c.arc(40+i*13,158+i*7,6,0,7);c.fill()}},
+ power(c){pad(c,"");hip(c,124,134,28,40);cylinder(c,70,146,22,44,"#d8c9a4","#b7a680");poly(c,[[46,102],[70,76],[94,102]],"#c4633a");
+  c.strokeStyle="#6b4324";c.lineWidth=4;for(let a=0;a<4;a++){const an=a*Math.PI/2+.5;c.beginPath();c.moveTo(70,118);c.lineTo(70+Math.cos(an)*38,118+Math.sin(an)*38);c.stroke();poly(c,[[70+Math.cos(an)*14,118+Math.sin(an)*14],[70+Math.cos(an)*38,118+Math.sin(an)*38],[70+Math.cos(an+.35)*36,118+Math.sin(an+.35)*36]],"#f3e9d0")}},
+ research(c){pad(c,"");temple(c,90,140,40);c.fillStyle="#d9b65a";c.beginPath();c.arc(90,68,14,Math.PI,0);c.fill();hip(c,148,158,18,22);cypress(c,42,148,1.4)},
+ barracks(c){pad(c,"");hip(c,72,128,24,20);hip(c,120,150,24,20);cylinder(c,146,116,13,42,"#e4d6b2","#b7a680");poly(c,[[130,74],[146,52],[162,74]],"#c4633a");
+  c.fillStyle="#5a3a1c";c.fillRect(60,62,3,48);poly(c,[[63,62],[90,70],[63,79]],"#b5262a");for(let i=0;i<4;i++){const x=54+i*13,y=156+i*5;c.fillStyle="#b5262a";c.fillRect(x,y,7,12);c.fillStyle="#d6b48c";c.fillRect(x+1,y-5,5,5);c.fillStyle="#c79a3a";c.fillRect(x,y-8,7,3)}},
+ defense(c){pad(c,"");hip(c,100,132,26,50);wallRing(c,86)},
+ farm(c){pad(c,"");[["#e3c04f",100,112],["#8fae45",60,134],["#c99a3e",140,134],["#a7bd52",100,156]].forEach(([col,x,y])=>{poly(c,[[x,y-19],[x+37,y],[x,y+19],[x-37,y]],col);c.strokeStyle="#5a3a1c55";c.lineWidth=2;for(let k=-2;k<3;k++){c.beginPath();c.moveTo(x-18+k*6,y-9-k*3);c.lineTo(x+18+k*6,y+9-k*3);c.stroke()}});hip(c,100,180,15,16);cypress(c,32,140,1.2);cypress(c,170,142,1.2)},
+ hospital(c){pad(c,"");temple(c,100,130,34);hip(c,62,158,19,20);hip(c,142,158,19,20);cypress(c,100,182,1.1)},
+ stadium(c){pad(c,"");const el=(y,rx,ry,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(100,y,rx,ry,0,0,7);c.fill()};
+  el(146,82,44,"#b59d72");c.fillStyle="#d9c49a";c.fillRect(18,100,164,46);el(100,82,44,"#eadbb6");el(102,62,32,"#a88a5c");el(108,48,22,"#e3c98e");
+  for(let i=0;i<9;i++){const a=.15+i*(Math.PI-.3)/8,x=100+Math.cos(a)*78,y=100+Math.sin(a)*42;for(const k of [8,28]){c.fillStyle="#5e4528";c.beginPath();c.arc(x,y+k,5,Math.PI,0);c.rect(x-5,y+k,10,9);c.fill()}}},
+ port(c){shadow(c,106,142,90,44);poly(c,[[100,90],[186,134],[100,182],[14,134]],"#2a86a0");poly(c,[[100,90],[150,116],[64,162],[14,134]],"#cbb88e");hip(c,62,124,20,24);hip(c,96,108,15,18);
+  poly(c,[[96,158],[170,138],[160,164],[116,176]],"#8a5a2b");c.fillStyle="#5a3a1c";c.fillRect(134,96,4,58);poly(c,[[112,104],[160,96],[156,130],[118,138]],"#f3e9d0");poly(c,[[128,101],[142,99],[140,133],[131,135]],"#b5262a")}
+});
+/* جزئیات سرزمین‌ها: جاده‌ی سنگی، مزرعه و روستا */
+function decorateWorld(){
+ const g=terrain.getContext("2d"),k=terrain.width/W,R=rng(worldSeed+31);g.save();g.setTransform(k,0,0,k,0,0);g.lineCap=g.lineJoin="round";
+ const land=(x,y)=>landAt[(y/CELL|0)*COLS+(x/CELL|0)]===1;
+ const caps=countries.map(c=>cellXY(c.capital)),seen=new Set();
+ caps.forEach((a,i)=>{caps.map((b,j)=>[Math.hypot(b[0]-a[0],b[1]-a[1]),j]).sort((p,q)=>p[0]-q[0]).slice(1,3).forEach(([d,j])=>{
+  const key=Math.min(i,j)+"-"+Math.max(i,j);if(seen.has(key)||d>650)return;seen.add(key);
+  const b=caps[j],path=[];for(let s=0;s<=24;s++){const t=s/24,w=s&&s<24?(noise(s*.7+i*9,j*3)-.5)*46:0;path.push([a[0]+(b[0]-a[0])*t+w,a[1]+(b[1]-a[1])*t-w])}
+  if(!path.every(p=>land(p[0],p[1])))return;
+  for(const [col,wd,dash] of [["#8a6a42",9,[]],["#dcc290",6,[]],["#b89a68",2,[3,7]]]){g.strokeStyle=col;g.lineWidth=wd;g.setLineDash(dash);g.beginPath();path.forEach((p,n)=>n?g.lineTo(...p):g.moveTo(...p));g.stroke()}
+  g.setLineDash([]);
+ })});
+ for(const [cx,cy] of caps){
+  for(let n=0;n<9;n++){const an=R()*6.3,r=175+R()*90,x=cx+Math.cos(an)*r,y=cy+Math.sin(an)*r*.7;
+   if(![[0,0],[-24,0],[24,0],[0,-13],[0,13]].every(([a,b])=>land(x+a,y+b)))continue;
+   const vine=R()<.35;poly(g,[[x,y-13],[x+26,y],[x,y+13],[x-26,y]],vine?"#8a7a3a":["#e6c35a","#d5a846","#b9b84c"][n%3]);
+   g.strokeStyle=vine?"#3f6b2a":"#9a7a2c";g.lineWidth=vine?3:1.2;g.setLineDash(vine?[2,3]:[]);
+   for(let q=-2;q<=2;q++){g.beginPath();g.moveTo(x-13+q*5,y-6.5-q*2.5);g.lineTo(x+13+q*5,y+6.5-q*2.5);g.stroke()}g.setLineDash([]);
+   if(n%4===0){g.save();g.translate(x+34,y);g.scale(.45,.45);hip(g,0,0,18,18);g.restore();cypress(g,x+48,y+4,.8)}
+  }
+ }
+ g.restore();
+}
+/* کشتی‌های بادبانی */
+let ships=[];
+function makeShips(){
+ const R=rng(worldSeed+77);ships=[];
+ for(let i=0;i<900&&ships.length<22;i++){const x=R()*W,y=R()*H;
+  if([0,1,2,3,4,5,6,7].every(a=>landValue(x+Math.cos(a*.785)*150,y+Math.sin(a*.785)*150)<-.03))ships.push({x,y,p:R()*7})}
+}
+function drawShips(t){
+ for(const s of ships){const a=t*.12+s.p,x=s.x+Math.cos(a)*70,y=s.y+Math.sin(a)*32,dir=-Math.sin(a)<0?-1:1;
+  ctx.save();ctx.translate(x,y);const k=Math.max(1.3,.5/zoom);ctx.scale(dir*k,k);
+  ctx.strokeStyle="#ffffff66";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-18,4);ctx.lineTo(-34,7);ctx.moveTo(-16,8);ctx.lineTo(-28,13);ctx.stroke();
+  poly(ctx,[[-17,-1],[20,-4],[11,8],[-10,8]],"#8a5a2b");poly(ctx,[[-17,-1],[20,-4],[17,0],[-15,3]],"#b98248");
+  ctx.fillStyle="#4a3018";ctx.fillRect(-1,-27,2,26);poly(ctx,[[-11,-25],[12,-26],[10,-8],[-9,-7]],"#f3e9d0");poly(ctx,[[-3,-25.3],[4,-25.6],[3,-7.6],[-3,-7.4]],"#b5262a");ctx.restore()}
+}
+DRAW.palace=c=>{pad(c,"");hip(c,60,120,15,22);hip(c,140,120,15,22);temple(c,100,136,48);cypress(c,34,150,1.3);cypress(c,166,150,1.3);c.fillStyle="#5a3a1c";c.fillRect(99,14,3,36);poly(c,[[102,15],[132,23],[102,33]],"#b5262a")};
+DRAW.forum=c=>{pad(c,"");temple(c,100,138,46);cypress(c,36,146,1.4);cypress(c,166,146,1.4)};
+DRAW.houses=c=>{pad(c,"");hip(c,100,112,22,24);hip(c,60,138,21,22);hip(c,140,138,21,26);hip(c,100,164,22,20);cypress(c,170,162,1)};
+/* ---------- شهرها روی نقشه ---------- */
+let cities=[];
+const PW=88,PH=44,GN=3; /* اندازه زمین ساخت و تعداد در هر ردیف */
+const BUILD_SEC=8,FOUND_COST=1500;
+const offOf=(ci,k)=>k<GN*GN?[k%GN-1,(k/GN|0)-1]:ci.ext[k-GN*GN];
+const nSlots=ci=>GN*GN+(ci.ext?ci.ext.length:0);
+const plotPos=(ci,k)=>{const [x,y]=cellXY(ci.i),[a,b]=offOf(ci,k);return [x+(a-b)*PW/2,y+(a+b)*PH/2]};
+const OUTSIDE=["barracks","silo"]; /* بیرون از شهر هم ساخته می‌شوند */
+const openSlots=ci=>{let n=0;for(let k=0;k<nSlots(ci);k++)if(k!==CENTER&&plotOk(ci,k))n++;return n};
+const upgradeCost=ci=>price(600+(ci.ext?ci.ext.length:0)*250);
+/* زمین بعدی که شهر می‌تواند به آن بزرگ شود */
+function nextPlot(c){
+ const ci=cities[c],[cx,cy]=cellXY(ci.i),used=new Set((ci.ext||[]).map(String)),list=[];
+ for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)if((Math.abs(a)>1||Math.abs(b)>1)&&!used.has(String([a,b])))list.push([a,b]);
+ list.sort((p,q)=>Math.max(Math.abs(p[0]),Math.abs(p[1]))-Math.max(Math.abs(q[0]),Math.abs(q[1]))||(Math.abs(p[0])+Math.abs(p[1]))-(Math.abs(q[0])+Math.abs(q[1]))||(q[0]+q[1])-(p[0]+p[1]));
+ const have=[];for(let k=0;k<nSlots(ci);k++)if(plotOk(ci,k))have.push(String(offOf(ci,k)));
+ for(const [a,b] of list){
+  /* باید به بدنه شهر چسبیده باشد */
+  if(![[1,0],[-1,0],[0,1],[0,-1]].some(([da,db])=>have.includes(String([a+da,b+db]))))continue;
+  const x=cx+(a-b)*PW/2,y=cy+(a+b)*PH/2,i=cellAt(x,y);
+  if(i<0||!landAt[i]||countryAt[i]!==ownerOf(ci))continue;
+  const near=(px,py,m)=>Math.abs(px-x)/(PW/2)+Math.abs(py-y)/(PH/2)<m;
+  if(cities.some((o,j)=>{if(j===c)return false;for(let k=0;k<nSlots(o);k++)if(near(...plotPos(o,k),1.9))return true;return false}))continue;
+  if(buildings.some(o=>o.slot===undefined&&near(...posOf(o),1.6)))continue;
+  return [a,b];
+ }
+ return null;
+}
+function upgradeCity(c){
+ const ci=cities[c];if(ownerOf(ci)!==playerId)return;
+ const p=nextPlot(c),cost=upgradeCost(ci);
+ if(!p){note("دور این شهر دیگر جا برای بزرگ شدن نیست.");return}
+ if(money<cost){note("پول کافی نیست.");return}
+ money-=cost;(ci.ext||(ci.ext=[])).push(p);population+=1000;
+ const s=`⬆️ شهر ${ci.name} بزرگ‌تر شد: ${fmt(openSlots(ci))} زمین ساخت.`;log(s);note(s);updateUI();showCity(c);
+}
+function showCity(c){
+ const ci=cities[c];targetId=null;
+ const used=buildings.filter(b=>b.c===c&&b.slot!==undefined).length,can=nextPlot(c);
+ $("target").innerHTML=`<b style="color:#ffe08b">${isCapital(ci)?"⭐ ":""}شهر ${ci.name}</b>${isCapital(ci)?' <span class="muted">پایتخت</span>':""}<br>
+  🏗️ زمین‌ها: ${fmt(used)} پر از ${fmt(openSlots(ci))}
+  <div class="actions" style="margin-top:6px"><button class="primary" ${can?"":"disabled"} onclick="upgradeCity(${c})">⬆️ ${can?`ارتقا (${fmt(upgradeCost(ci))} سکه)`:"جا ندارد"}</button><button onclick="renameCity(${c})">✏️ تغییر نام</button><button onclick="closeTarget()">بستن</button></div>`;
+ $("target").style.display="block";
+}
+function nameDialog(title,value,ok,cancel){
+ showModal(title,`نام شهر:<input type="text" id="cityName" maxlength="20">`,
+  [{text:"تأیید",cls:"primary",fn:()=>{const n=safe($("cityName").value.trim())||value;closeModal();ok(n)}},{text:cancel||"انصراف",fn:closeModal}]);
+ $("cityName").value=value;$("cityName").select();
+}
+function renameCity(c){nameDialog("✏️ تغییر نام شهر",cities[c].name,n=>{cities[c].name=n;updateUI();showCity(c)})}
+const ownerOf=ci=>countryAt[ci.i];
+const cellAt=(x,y)=>x<0||y<0||x>=W||y>=H?-1:(y/CELL|0)*COLS+(x/CELL|0);
+const plotOk=(ci,k)=>{const [x,y]=plotPos(ci,k),i=cellAt(x,y);return i>=0&&landAt[i]===1&&countryAt[i]===ownerOf(ci)};
+const posOf=b=>b.slot===undefined?cellXY(b.i):plotPos(cities[b.c],b.slot);
+const isCapital=ci=>countries[ownerOf(ci)].capital===ci.i;
+const CENTER=4;
+function score(i,id){ /* چند زمین ساخت دور این نقطه جا می‌شود */
+ const ci={i};let n=0;for(let k=0;k<GN*GN;k++){const [a,b]=[k%GN-1,(k/GN|0)-1],[cx,cy]=cellXY(i),x=cx+(a-b)*PW/2,y=cy+(a+b)*PH/2,j=cellAt(x,y);if(j>=0&&landAt[j]&&countryAt[j]===id&&heightAt[j]<.62)n++}return n}
+const far=(i,min)=>{const [x,y]=cellXY(i);return cities.every(c=>{const [a,b]=cellXY(c.i);return Math.hypot(a-x,(b-y)*1.7)>min})};
+const PRE=["آر","بهار","کاو","نیک","سام","مهر","دار","ری","توس","لار","ماه","پار","زر","شاد","ورد","اور","آذر","کیا","سپید","روشن"];
+const SUF=["ان","دژ","آباد","کند","ستان","ور","گان","شهر","رود","سار","مند","ین"];
+function cityName(R){for(;;){const n=PRE[R()*PRE.length|0]+SUF[R()*SUF.length|0];if(!cities.some(c=>c.name===n)||cities.length>200)return n}}
+function makeCities(){
+ const R=rng(worldSeed+41);cities=[];
+ const cells=countries.map(()=>[]);for(let i=0;i<N;i++)if(countryAt[i]>=0&&heightAt[i]<.55)cells[countryAt[i]].push(i);
+ const pick=(id,min)=>{let best=-1,bs=5.5;for(let t=0;t<250;t++){const i=cells[id][R()*cells[id].length|0];if(i===undefined||!far(i,min))continue;const s=score(i,id)+R();if(s>bs){bs=s;best=i}}return best};
+ for(const c of countries){ /* پایتخت */
+  if(score(c.capital,c.id)<9){const i=pick(c.id,230);if(i>=0)c.capital=i}
+  cities.push({i:c.capital,name:cityName(R),seed:R()*1e9|0});
+ }
+ for(const c of countries)for(let n=c.id===playerId?3:2;n>0;n--){const i=pick(c.id,270);if(i>=0)cities.push({i,name:cityName(R),seed:R()*1e9|0})}
+}
+/* زمین‌های پر شده با خانه‌ها و ساختمان‌های شهرهای دیگر */
+function decoAt(ci,k){
+ const r=hash(ci.seed+k*17,k*31+5),mine=ownerOf(ci)===playerId;
+ if(k===CENTER)return isCapital(ci)?"palace":"forum";
+ if(mine)return null;
+ return r<.4?"houses":r<.46?"factory":r<.5?"bank":r<.54?"barracks":r<.57?"farm":null;
+}
+const occupied=(c,k)=>buildings.some(b=>b.c===c&&b.slot===k);
+const freeSlot=(c,k)=>k!==CENTER&&!occupied(c,k)&&plotOk(cities[c],k);
+function plotAt(x,y){ /* کدام زمین زیر انگشت است */
+ for(let c=0;c<cities.length;c++)for(let k=0;k<nSlots(cities[c]);k++){if(!plotOk(cities[c],k))continue;const [px,py]=plotPos(cities[c],k);if(Math.abs(x-px)/(PW/2)+Math.abs(y-py)/(PH/2)<=1)return {c,k}}
+ return null;
+}
+const dia=(x,y,w,h,fill)=>poly(ctx,[[x,y-h/2],[x+w/2,y],[x,y+h/2],[x-w/2,y]],fill);
+function wall(a,b){ /* دیوار بین دو گوشه */
+ poly(ctx,[a,b,[b[0],b[1]-11],[a[0],a[1]-11]],b[0]>a[0]?"#c9b68c":"#ab966c");
+ ctx.strokeStyle="#efe3c2";ctx.lineWidth=5;ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(a[0],a[1]-12);ctx.lineTo(b[0],b[1]-12);ctx.stroke();ctx.setLineDash([]);
+}
+function tower(x,y){cylinder(ctx,x,y,9,24,"#e9dbb8","#bda982");poly(ctx,[[x-11,y-24],[x,y-42],[x+11,y-24]],"#c4633a")}
+const drawAt=(type,x,y,s)=>ctx.drawImage(sprite(type),x-s/2,y-s*.69,s,s);
+function drawCities(now,vis){
+ const t=now/1000,far_=zoom<.55;
+ const list=cities.map((ci,c)=>({ci,c,p:cellXY(ci.i)})).sort((a,b)=>a.p[1]-b.p[1]);
+ for(const {ci,c,p:[x,y]} of list){
+  ci.box=null;
+  if(!countries[ownerOf(ci)]||x<viewX-380||y<viewY-260||x>viewX+cw()/zoom+380||y>viewY+ch()/zoom+260)continue;
+  const cap=isCapital(ci);
+  if(far_){const s=cap?Math.max(44,22/zoom):Math.max(26,12/zoom);drawAt(cap?"palace":"houses",x,y,s);continue}
+  const tiles=[];for(let k=0;k<nSlots(ci);k++)if(plotOk(ci,k)){const [a,b]=offOf(ci,k),[px,py]=plotPos(ci,k);tiles.push({k,a,b,x:px,y:py})}
+  if(!tiles.length)continue;
+  tiles.sort((p,q)=>p.y-q.y||p.x-q.x);
+  const has=new Set(tiles.map(o=>o.a+","+o.b)),W2=PW/2+7,H2=PH/2+3.5;
+  ci.box=[Math.min(...tiles.map(o=>o.y))-H2,Math.max(...tiles.map(o=>o.y))+H2];
+  for(const o of tiles)dia(o.x,o.y+9,W2*2,H2*2,"#6f5a3a");
+  for(const o of tiles)dia(o.x,o.y,W2*2,H2*2,"#b99b6c");
+  for(const o of tiles){dia(o.x,o.y,PW,PH,"#d9c59b");dia(o.x,o.y,PW-7,PH-3.5,o.k%2?"#c9b07f":"#c4aa78")}
+  const back=[],front=[];
+  for(const o of tiles){
+   const T=[o.x,o.y-H2],Rt=[o.x+W2,o.y],B=[o.x,o.y+H2],L=[o.x-W2,o.y],open_=(da,db)=>!has.has((o.a+da)+","+(o.b+db));
+   if(open_(-1,0))back.push([L,T]);if(open_(0,-1))back.push([T,Rt]);
+   if(open_(0,1))front.push([L,B]);if(open_(1,0))front.push([B,Rt]);
+  }
+  for(const e of back)wall(...e);
+  for(const o of tiles){ /* از عقب به جلو */
+   const d=decoAt(ci,o.k);
+   if(d&&!occupied(c,o.k))drawAt(d,o.x,o.y,o.k===CENTER?PW*(cap?1.18:1):PW*1.02);
+   const b=buildings.find(b=>b.c===c&&b.slot===o.k);if(b)drawBuilding(b,t);
+  }
+  /* مردم */
+  for(let k=0;k<7;k++){const q=(t*.05+k/7+ci.seed%10/10)%1,s=k%2?q:1-q,l=(k%2?.5:-.5),px=x+(s*GN-GN/2-l)*PW/2,py=y+(s*GN-GN/2+l)*PH/2;
+   ctx.fillStyle=["#b5262a","#2f7f9f","#f2b632","#f6f0e0"][k%4];ctx.fillRect(px-1.5,py-6,3,6);ctx.fillStyle="#e0b892";ctx.fillRect(px-1.5,py-9,3,3)}
+  for(const e of front)wall(...e);
+  if(protest&&ownerOf(ci)===playerId){
+   for(let k=0;k<16;k++){const px=x-44+(k%8)*12+(k>7?6:0),py=y+14+(k>7?10:0)+Math.sin(t*6+k)*2;
+    ctx.fillStyle=k%3?"#b5262a":"#2a2a2a";ctx.fillRect(px-2,py-7,4,8);ctx.fillStyle="#e0b892";ctx.fillRect(px-2,py-11,4,4);
+    if(k%3===0){ctx.fillStyle="#5a3a1c";ctx.fillRect(px+2,py-18,1.5,12);ctx.fillStyle="#fff";ctx.fillRect(px-4,py-24,13,8);ctx.fillStyle="#c0271a";ctx.fillRect(px-2,py-21,9,2)}}
+   ctx.font="bold 13px Tahoma";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.strokeStyle="#7a140c";ctx.lineWidth=4;ctx.strokeText("📢 اعتراض",x,y-52);ctx.fillText("📢 اعتراض",x,y-52);
+  }
+  /* برج‌ها در چهار گوشه */
+  const edge=f=>tiles.reduce((m,o)=>f(o)>f(m)?o:m);
+  const N_=edge(o=>-o.y),S_=edge(o=>o.y),Wt=edge(o=>-o.x),E_=edge(o=>o.x);
+  tower(N_.x,N_.y-H2);tower(Wt.x-W2,Wt.y);tower(E_.x+W2,E_.y);tower(S_.x,S_.y+H2);
+ }
+}
+function drawBuilding(b,t){
+ const [x,y]=posOf(b),s=PW*1.04,busy=b.until;
+ ctx.globalAlpha=busy?.4:1;drawAt(b.type,x,y,s);ctx.globalAlpha=1;
+ if(busy){const p=clamp(1-(busy-Date.now())/(BUILD_SEC*1000),0,1);
+  ctx.strokeStyle="#7a5a2b";ctx.lineWidth=2;for(const d of [-16,0,16]){ctx.beginPath();ctx.moveTo(x+d,y+6);ctx.lineTo(x+d,y-26);ctx.stroke()}
+  ctx.beginPath();ctx.moveTo(x-18,y-22);ctx.lineTo(x+18,y-22);ctx.stroke();
+  ctx.fillStyle="#000c";ctx.fillRect(x-22,y-38,44,7);ctx.fillStyle="#6ee76e";ctx.fillRect(x-21,y-37,42*p,5);return}
+ if(b.flash&&Date.now()-b.flash<3000){ctx.font="bold 11px Tahoma";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#12401a";ctx.strokeText("✅ ساخته شد",x,y-36);ctx.fillStyle="#fff";ctx.fillText("✅ ساخته شد",x,y-36)}
+ if(lvl(b)>1){ctx.font="bold 12px Tahoma";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#3a2414";const st="★".repeat(lvl(b));ctx.strokeText(st,x,y+14);ctx.fillStyle="#ffd21f";ctx.fillText(st,x,y+14)}
+ if(b.type==="factory")for(let k=0;k<3;k++){const p=(t*.4+k/3+b.slot*.13)%1;ctx.fillStyle=`rgba(232,236,240,${.6*(1-p)})`;ctx.beginPath();ctx.arc(x+12+p*8,y-22-p*18,2+p*4,0,7);ctx.fill()}
+ if(b.type==="airport"){const a=t*.9+b.slot;plane(ctx,x+Math.cos(a)*40,y-24+Math.sin(a)*16,Math.atan2(Math.cos(a)*.4,-Math.sin(a)),.6,"#fff")}
+}
+function drawPlots(){ /* زمین‌های خالی هنگام ساخت */
+ if(!selectedBuild||selectedBuild==="port"||selectedBuild==="newcity")return;
+ cities.forEach((ci,c)=>{if(ownerOf(ci)!==playerId)return;
+  for(let k=0;k<nSlots(ci);k++)if(freeSlot(c,k)){const [x,y]=plotPos(ci,k);dia(x,y,PW-10,PH-5,"#5dff7a66")}});
+}
+function drawLabels(){
+ const tag=(text,x,y,size,col,bg)=>{ctx.font=`bold ${size}px Tahoma`;const w=ctx.measureText(text).width+size;
+  ctx.fillStyle=bg;ctx.fillRect(x-w/2,y-size*.8,w,size*1.6);ctx.fillStyle=col;ctx.fillText(text,x,y)};
+ ctx.textAlign="center";ctx.textBaseline="middle";
+ for(const ci of cities){
+  const id=ownerOf(ci),cap=isCapital(ci),[x,y]=cellXY(ci.i);
+  if(x<viewX-150||y<viewY-150||x>viewX+cw()/zoom+150||y>viewY+ch()/zoom+150)continue;
+  if(!cap&&zoom<.55)continue;
+  const fs=clamp(11/zoom,6,32),yy=zoom<.55?y+Math.max(44,22/zoom)*.4:(ci.box?ci.box[1]:y+PH*GN/2)+18;
+  if(zoom<.55){if(zoom>=.3||!isMobile()||id===playerId)tag(countries[id].name,x,yy,fs,id===playerId?"#ffe08b":"#fff","#1c1008c0")}
+  else{tag(cap?`⭐ ${ci.name} • پایتخت`:`شهر ${ci.name}`,x,yy,fs,cap?"#ffe08b":"#fff","#1c1008d0");
+   if(cap)tag(countries[id].name,x,(ci.box?ci.box[0]:y-PH*GN/2)-36,fs*1.25,"#fff",`hsla(${countries[id].hue},60%,32%,.85)`)}
+ }
+}
+/* پایان ساخت */
+setInterval(()=>{
+ const now=Date.now();let done=false;
+ for(const b of buildings)if(b.until&&now>=b.until){delete b.until;b.flash=now;done=true;if(b.owner===playerId){population+=TYPES[b.type].pop||0;const s=b.upgrading?`✅ ${TYPES[b.type].name} به سطح ${fmt(lvl(b))} رسید.`:`✅ ساخت ${TYPES[b.type].name} تمام شد.`;delete b.upgrading;log(s);note(s)}}
+ if(done){updateUI();if(targetId!==null)showTarget(targetId)}
+},300);
+function foundCity(x,y){
+ const i=cellAt(x,y),cost=price(FOUND_COST);
+ if(i<0||countryAt[i]!==playerId){note("شهر را فقط در خاک خودت می‌توانی بسازی.");return}
+ if(!far(i,260)){note("خیلی نزدیک شهر دیگر است.");return}
+ if(score(i,playerId)<6){note("اینجا جای کافی برای شهر ندارد.");return}
+ if(money<cost){note("پول کافی نیست.");return}
+ nameDialog("🏙️ تأسیس شهر تازه",cityName(Math.random),name=>{
+  if(money<cost||!far(i,260))return;
+  money-=cost;cities.push({i,name,seed:Math.random()*1e9|0});population+=4000;
+  selectedBuild=null;const s=`🏙️ شهر ${name} تأسیس شد.`;log(s);note(s);updateUI();
+ });
+}
+/* مرز و رنگ نرم کشورها */
+function paintSmooth(c){
+ const s=CELL/3,fills=new Map(),edges=new Path2D(),mine=new Path2D();
+ const C=[[0,0],[1,0],[1,1],[0,1]],M=[[.5,0],[1,.5],[.5,1],[0,.5]];
+ for(let gy=0;gy<ROWS-1;gy++)for(let gx=0;gx<COLS-1;gx++){
+  const i=gy*COLS+gx,q=[countryAt[i],countryAt[i+1],countryAt[i+COLS+1],countryAt[i+COLS]];
+  if(q[0]<0&&q[1]<0&&q[2]<0&&q[3]<0)continue;
+  const ox=(gx+.5)*s,oy=(gy+.5)*s,P=p=>[ox+p[0]*s,oy+p[1]*s];
+  for(const id of new Set(q)){
+   if(id<0)continue;let path=fills.get(id);if(!path)fills.set(id,path=new Path2D());
+   const pts=[],cut=[];
+   for(let n=0;n<4;n++){const a=q[n]===id,b=q[(n+1)%4]===id;if(a)pts.push(P(C[n]));if(a!==b){const m=P(M[n]);pts.push(m);cut.push(m)}}
+   pts.forEach((p,n)=>n?path.lineTo(...p):path.moveTo(...p));path.closePath();
+   if(cut.length>=2&&q.filter(v=>v>=0&&v!==id).length){const dst=id===playerId?mine:edges;for(let n=0;n+1<cut.length;n+=2){dst.moveTo(...cut[n]);dst.lineTo(...cut[n+1])}}
+   else if(cut.length>=2&&id===playerId){for(let n=0;n+1<cut.length;n+=2){mine.moveTo(...cut[n]);mine.lineTo(...cut[n+1])}}
+  }
+ }
+ for(const [id,path] of fills){c.fillStyle=`hsla(${countries[id].hue},75%,52%,${id===playerId?.2:.14})`;c.fill(path)}
+ c.lineCap="round";c.strokeStyle="#fff9";c.lineWidth=1.4;c.stroke(edges);c.strokeStyle="#ffd21f";c.lineWidth=2.8;c.stroke(mine);
+}
+/* ---------- دیپلماسی و تجارت ---------- */
+const PACTS={
+ trade:{name:"قرارداد تجاری",icon:"💱",turns:10,cost:200,need:0,desc:"هر دوره درآمد می‌دهد و خرید و فروش اسلحه را باز می‌کند"},
+ nap:{name:"پیمان عدم تجاوز",icon:"🕊️",turns:10,cost:300,need:10,desc:"هیچ‌کدام به دیگری حمله نمی‌کند"},
+ ally:{name:"اتحاد نظامی",icon:"🛡️",turns:15,cost:800,need:40,desc:"حمله نمی‌کند و در دفاع ۲۵٪ ارتشش کمکت می‌کند"}
+};
+const GIFT=300,LOAN=2000,LOAN_PAY=250,LOAN_TURNS=10;
+const rel=c=>c.rel===undefined?(c.rel=Math.round(hash(c.id,977)*30-8)):c.rel;
+const addRel=(c,n)=>c.rel=clamp(rel(c)+n,-100,100);
+const has=(c,k)=>c.alive&&c.pacts&&c.pacts[k]>=turn;
+const atPeace=c=>has(c,"nap")||has(c,"ally");
+const partners=k=>countries.filter(c=>c.id!==playerId&&has(c,k));
+const tradeValue=c=>Math.round((40+Math.min(110,areas()[c.id]*.07))*(reach(c.id)?1:.6));
+const tradeIncome=()=>{if(!partners("trade").length)return 0;const a=areas();return partners("trade").reduce((s,c)=>s+Math.round((40+Math.min(110,a[c.id]*.07))*(reach(c.id)?1:.6)),0)};
+const relText=v=>v>=40?["دوست","good"]:v>=10?["خوش‌بین","good"]:v>-20?["خنثی",""]:["دشمن","bad"];
+const pactList=c=>Object.entries(PACTS).filter(([k])=>has(c,k)).map(([k,p])=>`${p.icon}${fmt(c.pacts[k]-turn)}`).join(" ");
+function diploDone(c,msg){log(msg);note(msg);updateUI();diploDialog(c.id)}
+function sign(id,k){
+ const c=countries[id],p=PACTS[k],cost=price(p.cost);
+ if(has(c,k))return;
+ if(rel(c)<p.need){note(`${c.name} قبول نکرد. رابطه باید دست‌کم ${fmt(p.need)} باشد؛ هدیه بفرست.`);return}
+ if(money<cost){note("پول کافی نیست.");return}
+ money-=cost;(c.pacts||(c.pacts={}))[k]=turn+p.turns;addRel(c,8);
+ diploDone(c,`${p.icon} ${p.name} با ${c.name} امضا شد.`);
+}
+function breakPacts(c){
+ if(!c.pacts||!Object.values(c.pacts).some(t=>t>=turn))return false;
+ c.pacts={};addRel(c,-45);for(const o of countries)if(o.id!==c.id&&o.id!==playerId)addRel(o,-4);return true;
+}
+function cancelPacts(id){const c=countries[id];if(breakPacts(c))diploDone(c,`💔 پیمان‌ها با ${c.name} لغو شد.`)}
+function gift(id){const c=countries[id],cost=price(GIFT);if(money<cost){note("پول کافی نیست.");return}money-=cost;c.money+=cost;addRel(c,12);diploDone(c,`🎁 هدیه برای ${c.name} فرستاده شد.`)}
+function tribute(id){
+ const c=countries[id];
+ if(atPeace(c)){note("از هم‌پیمان نمی‌توانی باج بخواهی.");return}
+ if(c.asked===turn){note("این دوره یک بار درخواست داده‌ای.");return}
+ c.asked=turn;addRel(c,-20);
+ if(armyPower(me())>armyPower(c)*1.8&&reach(id)){const sum=Math.round(Math.min(c.money*.6+150,900));money+=sum;c.money=Math.max(0,c.money-sum);diploDone(c,`💰 ${c.name} ${fmt(sum)} سکه باج داد.`)}
+ else diploDone(c,`✋ ${c.name} باج ندارد.`);
+}
+function deal(id,kind){
+ const c=countries[id];if(!has(c,"trade")){note("اول قرارداد تجاری ببند.");return}
+ const d={buyTank:{k:"tank",n:3,coin:-price(430)},buyJet:{k:"jet",n:1,coin:-price(340)},sellInf:{k:"inf",n:10,coin:170},sellTank:{k:"tank",n:2,coin:150}}[kind];
+ if(d.coin<0){if(c[d.k]<d.n){note(`${c.name} به این اندازه برای فروش ندارد.`);return}if(money< -d.coin){note("پول کافی نیست.");return}c[d.k]-=d.n;me()[d.k]+=d.n;c.money-=d.coin}
+ else{if(me()[d.k]<d.n){note("به این تعداد نیرو نداری.");return}me()[d.k]-=d.n;c[d.k]+=d.n}
+ money+=d.coin;addRel(c,2);diploDone(c,`📦 معامله با ${c.name} انجام شد.`);
+}
+function takeLoan(){const m=me();if(m.loan>0){note("اول وام قبلی را تسویه کن.");return}m.loan=LOAN_TURNS;money+=LOAN;inflation=Math.min(100,inflation+5);log(`🏦 ${fmt(LOAN)} سکه وام گرفتی.`);const started=checkProtest();updateUI();if(started)protestDialog()}
+function payLoan(){const m=me(),due=m.loan*LOAN_PAY;if(!m.loan||money<due){note("برای تسویه پول کافی نیست.");return}money-=due;m.loan=0;updateUI()}
+function diploDialog(id){
+ const c=countries[id];if(over||!c.alive)return;
+ const [word,cls]=relText(rel(c)),btn=(txt,fn,style="",off=false)=>`<button class="${style}" style="width:100%;margin-top:5px" ${off?"disabled":""} onclick="${fn}">${txt}</button>`;
+ let h=`<div>رابطه: <b class="${cls}">${word} (${fmt(rel(c))})</b></div><div class="muted">🪖 ${fmt(c.inf)} 🛡️ ${fmt(c.tank)} ✈️ ${fmt(c.jet)}</div>`;
+ for(const [k,p] of Object.entries(PACTS))h+=`<div class="card" style="margin:8px 0 0"><b>${p.icon} ${p.name}</b><div class="muted">${p.desc}${k==="trade"?` • ${fmt(tradeValue(c))} سکه در دوره`:""} • ${fmt(p.turns)} دوره${p.need?" • رابطه لازم "+fmt(p.need):""}</div>
+  ${has(c,k)?`<div class="good">فعال • ${fmt(c.pacts[k]-turn)} دوره مانده</div>`:btn(`امضا (${fmt(price(p.cost))} سکه)`,`sign(${id},'${k}')`,"primary")}</div>`;
+ if(has(c,"trade"))h+=`<div class="card" style="margin:8px 0 0"><b>📦 خرید و فروش</b>${btn(`خرید ۳ تانک (${fmt(price(430))} سکه)`,`deal(${id},'buyTank')`)}${btn(`خرید ۱ جنگنده (${fmt(price(340))} سکه)`,`deal(${id},'buyJet')`)}${btn("فروش ۱۰ سرباز (+۱۷۰ سکه)",`deal(${id},'sellInf')`)}${btn("فروش ۲ تانک (+۱۵۰ سکه)",`deal(${id},'sellTank')`)}</div>`;
+ h+=btn(`🎁 هدیه (${fmt(price(GIFT))} سکه، رابطه +۱۲)`,`gift(${id})`)+btn("💰 درخواست باج",`tribute(${id})`,"",atPeace(c));
+ if(pactList(c))h+=btn("💔 لغو همه‌ی پیمان‌ها",`cancelPacts(${id})`,"danger");
+ showModal("🤝 "+c.name,h,[{text:"بستن",fn:closeModal}]);
+}
+function renderDiplo(){
+ const m=me(),near=neighbors(playerId);
+ const list=countries.filter(c=>c.alive&&c.id!==playerId).sort((a,b)=>(!!pactList(b)-!!pactList(a))||(near.has(b.id)-near.has(a.id))||rel(b)-rel(a));
+ $("diploBox").innerHTML=`<div class="card"><b>🏦 بانک مرکزی</b><div class="muted">${m.loan>0?`وام: ${fmt(m.loan)} قسط ${fmt(LOAN_PAY)} سکه‌ای مانده`:`وام ${fmt(LOAN)} سکه، بازپرداخت ${fmt(LOAN_TURNS)} قسط ${fmt(LOAN_PAY)} تایی`}</div>
+  <div class="actions" style="margin-top:5px">${m.loan>0?`<button onclick="payLoan()">تسویه (${fmt(m.loan*LOAN_PAY)})</button>`:`<button class="primary" onclick="takeLoan()">دریافت وام</button>`}</div></div>
+  <div class="card muted">درآمد تجارت: <b class="good">${fmt(tradeIncome())}</b> سکه در دوره</div>`+
+  list.map(c=>{const [w,cls]=relText(rel(c));return `<div class="stat" style="align-items:center"><span>${c.name}${near.has(c.id)?" 📍":""}<br><span class="${cls}">${w}</span> ${pactList(c)}</span><button onclick="diploDialog(${c.id})">مذاکره</button></div>`}).join("");
+}
+/* پایان دوره: قسط وام و پیشنهادهای دیگران */
+function diploTurn(){
+ const m=me();if(m.loan>0)m.loan--;
+ for(const c of countries){if(c.pacts)for(const k in c.pacts)if(c.pacts[k]===turn-1){log(`⌛ ${PACTS[k].name} با ${c.name} تمام شد.`);delete c.pacts[k]}}
+}
+function maybeOffer(){
+ if(over||turn<3||Math.random()>.28||$("modal").style.display==="flex")return;
+ const near=[...neighbors(playerId)].map(i=>countries[i]).filter(c=>c.alive&&rel(c)>-20);
+ const c=near[Math.random()*near.length|0];if(!c)return;
+ const k=!has(c,"trade")?"trade":!atPeace(c)?"nap":rel(c)>=40&&!has(c,"ally")?"ally":null;if(!k)return;
+ const p=PACTS[k];
+ showModal(`📜 پیام از ${c.name}`,`${c.name} پیشنهاد <b>${p.icon} ${p.name}</b> داده است (${fmt(p.turns)} دوره).<div class="muted">${p.desc}. اگر قبول کنی هزینه‌ای ندارد.</div>`,
+  [{text:"قبول",cls:"primary",fn:()=>{(c.pacts||(c.pacts={}))[k]=turn+p.turns;addRel(c,10);closeModal();log(`${p.icon} ${p.name} با ${c.name} امضا شد.`);updateUI()}},
+   {text:"رد",fn:()=>{addRel(c,-5);closeModal()}}]);
+}
+/* کاروان‌های تجاری روی نقشه */
+function drawCaravans(t){
+ for(const c of partners("trade")){
+  const [ax,ay]=cellXY(me().capital),[bx,by]=cellXY(c.capital);
+  ctx.strokeStyle="#ffe08baa";ctx.lineWidth=2/zoom;ctx.setLineDash([6/zoom,8/zoom]);ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();ctx.setLineDash([]);
+  for(let k=0;k<3;k++){const p=(t*.05+k/3)%1,q=k%2?p:1-p,x=ax+(bx-ax)*q,y=ay+(by-ay)*q,s=Math.max(1,.8/zoom);
+   ctx.save();ctx.translate(x,y);ctx.scale(s,s);poly(ctx,[[-9,-3],[9,-3],[7,4],[-7,4]],"#8a5a2b");poly(ctx,[[-7,-3],[-4,-10],[4,-10],[7,-3]],"#f3e9d0");
+   ctx.fillStyle="#3a2414";for(const d of [-5,5]){ctx.beginPath();ctx.arc(d,5,3,0,7);ctx.fill()}ctx.restore()}
+ }
+}
+makeMenu();showSection("build");requestAnimationFrame(render);newGame();
+</script>
+</body>
+</html>
